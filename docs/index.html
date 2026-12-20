@@ -434,7 +434,7 @@ lb.addEventListener('touchend', e => {
 });
 
 
-const AVAIL = [];
+const AVAIL = ["ar-channels", "ar-home", "ar-incoming", "ar-settings", "ar-setup", "ar-talking", "ar-video_call", "ar-voice_call", "en-channels", "en-home", "en-incoming", "en-settings", "en-setup", "en-talking", "en-video_call", "en-voice_call"];
 {
   const q = new URLSearchParams(location.search).get('lang');
   let saved = null; try { saved = localStorage.getItem('qic_lang'); } catch (e) {}
