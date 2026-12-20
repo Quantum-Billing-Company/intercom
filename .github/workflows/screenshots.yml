@@ -54,8 +54,8 @@ jobs:
           disable-animations: true
           script: |
             mkdir -p screenshots
-            flutter drive --no-enable-impeller --driver=test_driver/integration_test.dart --target=integration_test/store_screens_test.dart --dart-define=SHOT_LANG=en -d emulator-5554 > drive-en.log 2>&1 || echo 'drive en failed'
-            flutter drive --no-enable-impeller --driver=test_driver/integration_test.dart --target=integration_test/store_screens_test.dart --dart-define=SHOT_LANG=ar -d emulator-5554 > drive-ar.log 2>&1 || echo 'drive ar failed'
+            flutter drive --no-enable-impeller --driver=test_driver/integration_test.dart --target=integration_test/store_screens_test.dart --dart-define=SHOT_LANG=en -d emulator-5554 > drive-en.log 2>&1 || (echo 'drive en failed'; tail -60 drive-en.log)
+            flutter drive --no-enable-impeller --driver=test_driver/integration_test.dart --target=integration_test/store_screens_test.dart --dart-define=SHOT_LANG=ar -d emulator-5554 > drive-ar.log 2>&1 || (echo 'drive ar failed'; tail -60 drive-ar.log)
       - uses: actions/upload-artifact@v4
         if: always()
         with:

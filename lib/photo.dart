@@ -63,7 +63,7 @@ Future<Uint8List?> pickPhoto(BuildContext context, {bool hasPhoto = false}) asyn
     );
     if (f == null) return null;
     final bytes = await f.readAsBytes();
-    return compute(squareJpeg, bytes);
+    return await compute(squareJpeg, bytes);
   } catch (e) {
     debugPrint('photo: $e');
     return null;
