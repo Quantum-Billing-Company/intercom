@@ -38,6 +38,9 @@ void main() {
 
     Future<void> tapText(String text) async {
       final f = find.text(text);
+      if (f.evaluate().isEmpty) {
+        await t.scrollUntilVisible(f, 200, scrollable: find.byType(Scrollable).last);
+      }
       await t.ensureVisible(f.first);
       await wait(0.6);
       await t.tap(f.first);
@@ -46,6 +49,8 @@ void main() {
     debugPrint('FGS_START');
     await wait(4);
     await t.pumpWidget(const IntercomApp());
+    await wait(3);
+    await tapText(tr('start')); // first start: the name is filled in
     await wait(10); // the microphone permission is asked and allowed here
 
     // Settings: keep running in the background.
