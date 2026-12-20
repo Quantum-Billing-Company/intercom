@@ -121,12 +121,15 @@ class _CallScreenState extends State<CallScreen> {
                 ],
                 Text(p?.name ?? '',
                     textAlign: TextAlign.center,
-                    style: t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800)),
+                    style:
+                        t.headlineMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w800, shadows: _shadow)),
                 const SizedBox(height: 4),
                 Row(mainAxisAlignment: MainAxisAlignment.center, children: [
                   Icon(video ? Icons.videocam_rounded : Icons.call_rounded, color: Colors.white70, size: 18),
                   const SizedBox(width: 6),
-                  Text(_status(), style: t.titleMedium?.copyWith(color: Colors.white.withValues(alpha: 0.9))),
+                  Text(_status(),
+                      style:
+                          t.titleMedium?.copyWith(color: Colors.white, fontWeight: FontWeight.w600, shadows: _shadow)),
                 ]),
                 const Spacer(),
                 _controls(),
@@ -208,6 +211,8 @@ class _CallScreenState extends State<CallScreen> {
     }
   }
 }
+
+const _shadow = [Shadow(color: Color(0xAA000000), blurRadius: 10, offset: Offset(0, 1))];
 
 class _RoundButton extends StatelessWidget {
   const _RoundButton(

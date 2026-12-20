@@ -132,8 +132,8 @@ class S {
     'agc_hint': ['Keeps quiet and loud voices at the same level', 'يجعل الأصوات المنخفضة والعالية بنفس المستوى'],
     'speaker_default': ['Use the loudspeaker', 'استخدام مكبر الصوت'],
     'speaker_default_hint': [
-      'Off: voice calls start on the earpiece or headset',
-      'عند الإيقاف تبدأ المكالمات الصوتية على سماعة الأذن'
+      'Off: the channel and voice calls play on the earpiece',
+      'عند الإيقاف تُسمع القناة والمكالمات الصوتية من سماعة الأذن'
     ],
     'beeps': ['Talk beeps', 'نغمة بدء وانتهاء الكلام'],
     'beeps_hint': ['A short beep when someone starts and stops talking', 'نغمة قصيرة عند بدء التحدث وانتهائه'],
