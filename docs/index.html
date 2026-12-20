@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="en" dir="ltr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Quantum Intercom: free walkie-talkie and video intercom over Wi-Fi, no internet needed</title>
+<meta name="description" content="Quantum Intercom turns Android phones, tablets and Windows PCs on the same Wi-Fi into walkie-talkies and video intercoms: push to talk on 16 channels, voice and video calls, echo cancellation, automatic discovery, names and photos, and background listening. No internet, account or server. Arabic and English.">
+<meta property="og:title" content="Quantum Intercom: walkie-talkie and video calls over Wi-Fi">
+<meta property="og:description" content="Push to talk, voice and video calls between phones and PCs on the same Wi-Fi. No internet, no account. Free, in Arabic and English.">
+<meta property="og:image" content="https://quantum-billing-company.github.io/intercom/icon.png">
+<meta name="theme-color" content="#4338CA">
+<link rel="icon" href="favicon.png">
+<style>
+  :root { --blue: #4338CA; --blue2: #7C6CF2; --deep: #1E1B4B; --ink: #17162b; --muted: #5d5b78; --bg: #f3f2fb; --line: #e4e2f3; --coral: #FF6B4A; }
+  * { box-sizing: border-box; }
+  html { scroll-behavior: smooth; }
+  body { margin: 0; font-family: system-ui, -apple-system, "Segoe UI", Tahoma, "Noto Sans Arabic", sans-serif; color: var(--ink); background: #fff; line-height: 1.65; }
+  [dir=rtl] body { font-family: "Segoe UI", Tahoma, "Noto Sans Arabic", "Geeza Pro", system-ui, sans-serif; }
+  a { color: var(--blue); }
+  .wrap { max-width: 1120px; margin: 0 auto; padding: 0 20px; }
+
+  /* Top bar: stays on top while scrolling */
+  nav.bar { position: sticky; top: 0; z-index: 20; background: rgba(30,27,75,.94); backdrop-filter: blur(8px); color: #fff; }
+  nav.bar .wrap { display: flex; align-items: center; gap: 12px; height: 62px; }
+  nav.bar img { width: 36px; height: 36px; border-radius: 10px; }
+  nav.bar b { font-size: 18px; flex: 1; white-space: nowrap; }
+  nav.bar a { color: #fff; text-decoration: none; opacity: .88; font-size: 15px; }
+  nav.bar a:hover { opacity: 1; }
+  .links { display: flex; gap: 20px; }
+  .lang { font: inherit; font-size: 14px; color: #fff; background: rgba(255,255,255,.14); border: 1px solid rgba(255,255,255,.35); border-radius: 999px; padding: 5px 14px; cursor: pointer; }
+  .lang:hover { background: rgba(255,255,255,.26); }
+
+  header.hero { background: radial-gradient(circle at 12% 20%, rgba(255,255,255,.16) 0 70px, transparent 71px), radial-gradient(circle at 88% 12%, rgba(255,255,255,.12) 0 40px, transparent 41px), radial-gradient(circle at 70% 88%, rgba(255,255,255,.1) 0 90px, transparent 91px), linear-gradient(160deg, var(--deep), var(--blue) 50%, var(--blue2)); color: #fff; padding: 56px 0 78px; }
+  .hero-grid { display: grid; grid-template-columns: 1.05fr 1fr; gap: 44px; align-items: center; }
+  .pill { display: inline-block; background: rgba(255,255,255,.16); border: 1px solid rgba(255,255,255,.3); border-radius: 999px; padding: 4px 14px; font-size: 14px; margin-bottom: 16px; }
+  h1 { font-size: 46px; line-height: 1.18; margin: 0 0 16px; }
+  .lead { font-size: 19px; opacity: .93; margin: 0 0 26px; }
+  .btns { display: flex; gap: 12px; flex-wrap: wrap; }
+  .btn { display: inline-flex; align-items: center; gap: 8px; padding: 13px 22px; border-radius: 12px; background: #fff; color: var(--blue); font-weight: 600; text-decoration: none; transition: transform .15s; }
+  .btn:hover { transform: translateY(-2px); }
+  .btn.ghost { background: rgba(255,255,255,.16); color: #fff; border: 1px solid rgba(255,255,255,.35); }
+  .btn.solid { background: var(--blue); color: #fff; }
+  .btn.coral { background: var(--coral); color: #ffffff; }
+  .btn.line { background: #fff; color: var(--blue); border: 1px solid var(--line); }
+  .hero-shot { border-radius: 14px; box-shadow: 0 24px 60px rgba(0,0,0,.35); width: 100%; display: block; }
+  .facts { display: flex; flex-wrap: wrap; gap: 10px 26px; margin-top: 28px; font-size: 15px; opacity: .92; padding: 0; list-style: none; }
+  .facts li::before { content: "✓"; margin-inline-end: 7px; font-weight: 700; color: var(--coral); }
+
+  section { padding: 68px 0; scroll-margin-top: 60px; }
+  section.alt { background: var(--bg); }
+  h2 { font-size: 32px; margin: 0 0 10px; line-height: 1.3; }
+  .sub { color: var(--muted); font-size: 17px; margin: 0 0 32px; max-width: 780px; }
+  .features { display: grid; grid-template-columns: repeat(auto-fill, minmax(250px, 1fr)); gap: 16px; }
+  .feature { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 20px; transition: box-shadow .2s, transform .2s; }
+  .feature:hover { box-shadow: 0 10px 28px rgba(20,32,46,.08); transform: translateY(-2px); }
+  .feature i { display: block; width: 42px; height: 42px; border-radius: 50%; margin-bottom: 12px; }
+  .feature h3 { margin: 0 0 6px; font-size: 17px; }
+  .feature p { margin: 0; color: var(--muted); font-size: 15px; }
+
+  .gallery { display: grid; grid-template-columns: repeat(auto-fill, minmax(340px, 1fr)); gap: 18px; }
+  .gallery figure, .phones figure { margin: 0; }
+  .gallery figure { background: #fff; border: 1px solid var(--line); border-radius: 14px; overflow: hidden; }
+  .gallery img { width: 100%; display: block; }
+  .gallery figcaption { padding: 10px 14px; font-size: 14px; color: var(--muted); }
+  .prints { grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); }
+  .phones { display: grid; grid-template-columns: repeat(auto-fill, minmax(190px, 1fr)); gap: 18px; }
+  .phones figure { text-align: center; }
+  .phones img { width: 100%; border-radius: 22px; border: 6px solid #1b2430; display: block; }
+  .phones figcaption { font-size: 14px; color: var(--muted); margin-top: 8px; }
+  a.zoom { display: block; cursor: zoom-in; position: relative; }
+  a.zoom::after { content: "⤢"; position: absolute; top: 10px; inset-inline-end: 10px; width: 32px; height: 32px; border-radius: 50%; background: rgba(15,27,43,.6); color: #fff;
+                  display: flex; align-items: center; justify-content: center; font-size: 17px; opacity: 0; transition: opacity .2s; }
+  a.zoom:hover::after, a.zoom:focus-visible::after { opacity: 1; }
+
+  .steps { counter-reset: s; display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; padding: 0; list-style: none; }
+  .steps li { background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 18px; padding-inline-start: 60px; position: relative; }
+  .steps li::before { counter-increment: s; content: counter(s); position: absolute; inset-inline-start: 18px; top: 18px; width: 30px; height: 30px; border-radius: 50%;
+                      background: var(--blue); color: #fff; display: flex; align-items: center; justify-content: center; font-weight: 700; }
+  .tabs { display: flex; gap: 8px; margin: 0 0 20px; }
+  .tabs button { font: inherit; padding: 8px 16px; border-radius: 10px; border: 1px solid var(--line); background: #fff; cursor: pointer; }
+  .tabs button.on { background: var(--blue); color: #fff; border-color: var(--blue); }
+  code { direction: ltr; unicode-bidi: isolate; background: #e9e7fb; padding: 1px 6px; border-radius: 6px; }
+
+  .dl { display: grid; grid-template-columns: repeat(auto-fill, minmax(240px, 1fr)); gap: 16px; }
+  .dl a { display: block; background: #fff; border: 1px solid var(--line); border-radius: 16px; padding: 20px; text-decoration: none; color: var(--ink); transition: border-color .2s, box-shadow .2s; }
+  .dl a:hover { border-color: var(--blue); box-shadow: 0 10px 28px rgba(67,56,202,.14); }
+  .dl b { display: block; font-size: 17px; color: var(--blue); margin-bottom: 4px; }
+  .dl span { color: var(--muted); font-size: 15px; }
+  .note { color: var(--muted); font-size: 14px; margin-top: 16px; }
+
+  details { background: #fff; border: 1px solid var(--line); border-radius: 14px; padding: 4px 18px; margin-bottom: 10px; }
+  summary { cursor: pointer; font-weight: 600; padding: 12px 0; }
+  details p { margin: 0 0 14px; color: var(--muted); }
+
+  .qb { background: linear-gradient(135deg, #0f0d33, var(--deep) 55%, var(--blue)); color: #fff; }
+  .qb .wrap { display: grid; grid-template-columns: 1.2fr 1fr; gap: 36px; align-items: center; }
+  .qb h2 { color: #fff; }
+  .qb .sub { color: #dcd8fb; }
+  .qb ul { list-style: none; padding: 0; margin: 0; display: grid; grid-template-columns: 1fr 1fr; gap: 12px; }
+  .qb li { background: rgba(255,255,255,.1); border: 1px solid rgba(255,255,255,.2); border-radius: 14px; padding: 14px 16px; font-weight: 600; }
+  .qb li small { display: block; font-weight: 400; color: #c9c3fa; font-size: 14px; margin-top: 2px; }
+  .qb .tag { display: inline-block; background: var(--coral); color: #ffffff; font-weight: 700; font-size: 13px; border-radius: 999px; padding: 3px 12px; margin-bottom: 14px; }
+  @media (max-width: 860px) { .qb .wrap { grid-template-columns: 1fr; } .qb ul { grid-template-columns: 1fr; } }
+  footer { background: #13113a; color: #c3c0de; padding: 36px 0; font-size: 15px; }
+  footer a { color: #fff; }
+  footer .wrap { display: flex; flex-wrap: wrap; gap: 18px 32px; justify-content: space-between; }
+
+  /* Image viewer */
+  .lb { position: fixed; inset: 0; z-index: 100; background: rgba(8,14,22,.94); display: none; flex-direction: column; align-items: center; justify-content: center; padding: 56px 64px 20px; }
+  .lb.open { display: flex; }
+  .lb img { max-width: 100%; max-height: calc(100vh - 130px); border-radius: 8px; box-shadow: 0 20px 60px rgba(0,0,0,.5); background: #fff; opacity: 0; transition: opacity .2s; }
+  .lb img.ready { opacity: 1; }
+  .lb .cap { color: #e6edf6; margin-top: 14px; font-size: 15px; text-align: center; }
+  .lb .count { color: #93a3b8; font-size: 13px; margin-inline-start: 10px; }
+  .lb button { position: absolute; border: 0; background: rgba(255,255,255,.12); color: #fff; cursor: pointer; border-radius: 50%; width: 46px; height: 46px; font-size: 22px; line-height: 1; }
+  .lb button:hover { background: rgba(255,255,255,.25); }
+  .lb .x { top: 12px; inset-inline-end: 14px; }
+  .lb .prev, .lb .next { top: 50%; transform: translateY(-50%); }
+  .lb .prev { left: 12px; } .lb .next { right: 12px; }
+  .lb .open-full { position: absolute; top: 22px; inset-inline-start: 18px; color: #b8c4d6; font-size: 14px; }
+  body.locked { overflow: hidden; }
+
+  @media (max-width: 860px) { .hero-grid { grid-template-columns: 1fr; } h1 { font-size: 34px; } .links { display: none; } .gallery { grid-template-columns: 1fr; }
+                              .lb { padding: 56px 8px 16px; } .lb .prev, .lb .next { top: auto; bottom: 14px; transform: none; } }
+  .how { display: grid; grid-template-columns: repeat(auto-fill, minmax(300px, 1fr)); gap: 16px; }
+  .how div { background: #fff; border: 1px solid var(--line); border-radius: 22px; padding: 22px; }
+  .how h3 { margin: 0 0 6px; font-size: 18px; }
+  .how p { margin: 0; color: var(--muted); }
+  .ports { direction: ltr; unicode-bidi: isolate; }
+</style>
+</head>
+<body>
+<nav class="bar">
+  <div class="wrap">
+    <img src="icon.png" alt="">
+    <b data-t="brand">Quantum Intercom</b>
+    <div class="links">
+      <a href="#features" data-t="nav_features">Features</a>
+      <a href="#screens" data-t="nav_screens">Screens</a>
+      <a href="#how" data-t="nav_how">How it works</a>
+      <a href="#download" data-t="nav_download">Download</a>
+      <a href="#faq" data-t="nav_faq">FAQ</a>
+      <a href="#quantum-billing" data-t="nav_qb">Quantum Billing</a>
+    </div>
+    <button class="lang" id="lang" lang="ar">العربية</button>
+  </div>
+</nav>
+
+<header class="hero">
+  <div class="wrap hero-grid">
+    <div>
+      <span class="pill" data-t="pill">Free · Android and Windows · Arabic and English</span>
+      <h1 data-t="h1">Walkie-talkie and video calls for everyone on your Wi-Fi</h1>
+      <p class="lead" data-t="lead">Open the app on phones and PCs on the same Wi-Fi or hotspot and they find each other by themselves. Hold the button to talk to everyone on your channel, or make a voice or video call to one person. No internet, no account, no server: the sound and the picture go straight from device to device, with echo cancellation built in.</p>
+      <div class="btns">
+        <a class="btn coral" href="https://play.google.com/store/apps/details?id=com.quantumbilling.intercom" data-t="btn_play">Get it on Google Play</a>
+        <a class="btn ghost" href="https://github.com/Quantum-Billing-Company/intercom/releases/latest/download/quantum-intercom-setup.exe" data-t="btn_win">Download for Windows</a>
+        <a class="btn ghost" href="https://github.com/Quantum-Billing-Company/intercom" data-t="btn_src">Source code</a>
+      </div>
+      <ul class="facts">
+        <li data-t="fact1">Works with no internet</li>
+        <li data-t="fact2">Finds devices by itself</li>
+        <li data-t="fact3">Echo cancellation</li>
+        <li data-t="fact4">Runs in the background</li>
+      </ul>
+    </div>
+    <div id="hero-shot" class="phones" style="max-width:300px;margin:0 auto"></div>
+  </div>
+</header>
+
+<section id="features">
+  <div class="wrap">
+    <h2 data-t="feat_h">A walkie-talkie, an intercom and video calls, in one app</h2>
+    <p class="sub" data-t="feat_sub">Everything stays on your own network. Nothing is sent to us or to any server, and there is nothing to sign up for.</p>
+    <div class="features" id="features-list"></div>
+  </div>
+</section>
+
+<section id="screens" class="alt">
+  <div class="wrap">
+    <h2 data-t="phone_h">See it on the phone</h2>
+    <p class="sub" data-t="phone_sub">A demo team in English or Arabic. The same app runs on tablets and on Windows with a wider layout. Click a picture to enlarge it.</p>
+    <div class="tabs" data-for="mobile"><button data-l="en">English</button><button data-l="ar">العربية</button></div>
+    <div class="phones" id="mobile"></div>
+  </div>
+</section>
+
+<section id="start">
+  <div class="wrap">
+    <h2 data-t="start_h">Ready in a minute</h2>
+    <ol class="steps">
+      <li data-t="start_1">Install from Google Play, or run the Windows installer (no admin rights needed).</li>
+      <li data-t="start_2">Type your name and, if you like, add a photo. That is the whole setup.</li>
+      <li data-t="start_3">Connect every device to the same Wi-Fi, or to one phone's hotspot. They show up on each other's list within seconds.</li>
+      <li data-t="start_4">Hold the big button to talk to your channel, or tap the phone or camera next to a name to call.</li>
+    </ol>
+  </div>
+</section>
+
+<section id="how" class="alt">
+  <div class="wrap">
+    <h2 data-t="how_h">How it works</h2>
+    <div class="how">
+      <div><h3 data-t="how_1h">Finding each other</h3><p data-t="how_1">Every device says "I'm here" on the local network every two seconds (a UDP broadcast on port <span class="ports">47821</span>). Networks that block this can add a device by its address.</p></div>
+      <div><h3 data-t="how_2h">Talking and calls</h3><p data-t="how_2">Sound and video use WebRTC, the same technology as video meetings, straight between the devices. Each device runs a tiny server on port <span class="ports">47820</span> only to set calls up.</p></div>
+      <div><h3 data-t="how_3h">Clear sound</h3><p data-t="how_3">Echo cancellation, noise suppression and automatic volume are on by default and can be switched off in Settings. Android phones also use their own hardware echo canceller.</p></div>
+    </div>
+  </div>
+</section>
+
+<section id="download">
+  <div class="wrap">
+    <h2 data-t="dl_h">Download</h2>
+    <p class="sub" data-t="dl_sub">Free to use, at home, at work or on site.</p>
+    <div class="dl">
+      <a href="https://play.google.com/store/apps/details?id=com.quantumbilling.intercom"><b data-t="dl_play">Google Play</b><span data-t="dl_play_d">For Android phones and tablets. Updates come through the Play Store.</span></a>
+      <a href="https://github.com/Quantum-Billing-Company/intercom/releases/latest/download/quantum-intercom-setup.exe"><b data-t="dl_setup">Windows installer</b><span data-t="dl_setup_d">Installs for the current user. Upgrades keep your settings, and the app offers new versions itself.</span></a>
+      <a href="https://github.com/Quantum-Billing-Company/intercom/releases/latest/download/quantum-intercom-windows.zip"><b data-t="dl_zip">Windows, no install</b><span data-t="dl_zip_d">Unzip and run quantum_intercom.exe.</span></a>
+      <a href="https://github.com/Quantum-Billing-Company/intercom/releases"><b data-t="dl_all">All versions</b><span data-t="dl_all_d">Earlier releases and what changed in each one.</span></a>
+    </div>
+    <p class="note" data-t="dl_note">Need billing, accounting or a POS? See <a href="https://www.quantum-billing.com/en">Quantum Billing</a>, from the same team.</p>
+  </div>
+</section>
+
+<section id="faq" class="alt">
+  <div class="wrap">
+    <h2 data-t="faq_h">Questions and answers</h2>
+    <div id="faq-list"></div>
+  </div>
+</section>
+
+<section id="quantum-billing" class="qb">
+  <div class="wrap">
+    <div>
+      <span class="tag" data-t="qb_tag">From the same team</span>
+      <h2 data-t="qb_h">Running a business? Try Quantum Billing</h2>
+      <p class="sub" data-t="qb_sub">Quantum Intercom is one of our free apps. When you need invoices, accounting, branches and more users, Quantum Billing is the complete system from the team behind this app.</p>
+      <div class="btns">
+        <a class="btn" data-href="qb" href="https://www.quantum-billing.com/en" data-t="qb_btn">Visit Quantum Billing</a>
+      </div>
+    </div>
+    <ul>
+      <li data-t="qb_1">Invoices and ZATCA<small>E-invoicing ready for Saudi Arabia</small></li>
+      <li data-t="qb_2">Full accounting<small>Accounts, journals and financial statements</small></li>
+      <li data-t="qb_3">Branches<small>Several shops in one system</small></li>
+      <li data-t="qb_4">More users<small>Each employee with their own login and rights</small></li>
+    </ul>
+  </div>
+</section>
+
+<footer>
+  <div class="wrap">
+    <div><span data-t="foot1">Quantum Intercom, by Quantum Billing, LLC.</span><br><span data-t="foot2">Need billing or accounting? See <a href="https://www.quantum-billing.com/en">Quantum Billing</a>.</span></div>
+    <div><a href="privacy.html" data-t="foot_privacy">Privacy policy</a> · <a href="https://github.com/Quantum-Billing-Company/intercom" data-t="btn_src">Source code</a> · <a href="mailto:mali@qb-solutions.us">mali@qb-solutions.us</a></div>
+  </div>
+</footer>
+
+<div class="lb" id="lb" role="dialog" aria-modal="true" aria-label="Image viewer">
+  <a class="open-full" id="lb-full" target="_blank" rel="noopener" data-t="lb_full">Open full size</a>
+  <button class="x" id="lb-x" aria-label="Close">✕</button>
+  <button class="prev" id="lb-prev" aria-label="Previous">‹</button>
+  <img id="lb-img" alt="">
+  <div class="cap"><span id="lb-cap"></span><span class="count" id="lb-count"></span></div>
+  <button class="next" id="lb-next" aria-label="Next">›</button>
+</div>
+
+<script>
+const T = {
+  brand: ["Quantum Intercom", "كوانتم إنتركم"],
+  nav_features: ["Features", "المزايا"],
+  nav_screens: ["Screens", "الشاشات"],
+  nav_how: ["How it works", "كيف يعمل"],
+  nav_download: ["Download", "التحميل"],
+  nav_faq: ["FAQ", "أسئلة شائعة"],
+  nav_qb: ["Quantum Billing", "كوانتم بيلنج"],
+  pill: ["Free · Android and Windows · Arabic and English", "مجاني · أندرويد وويندوز · عربي وإنجليزي"],
+  h1: ["Walkie-talkie and video calls for everyone on your Wi-Fi", "لاسلكي ومكالمات فيديو لكل من على شبكة الواي فاي"],
+  lead: ["Open the app on phones and PCs on the same Wi-Fi or hotspot and they find each other by themselves. Hold the button to talk to everyone on your channel, or make a voice or video call to one person. No internet, no account, no server: the sound and the picture go straight from device to device, with echo cancellation built in.", "افتح التطبيق على الجوالات والحواسيب المتصلة بنفس الواي فاي أو نقطة الاتصال وستجد بعضها تلقائياً. اضغط مطولاً على الزر لتتحدث مع كل من على قناتك، أو أجرِ مكالمة صوتية أو مكالمة فيديو مع شخص واحد. بدون إنترنت ولا حساب ولا خادم: الصوت والصورة ينتقلان مباشرة من جهاز إلى جهاز، مع إلغاء الصدى."],
+  btn_play: ["Get it on Google Play", "حمّله من Google Play"],
+  btn_win: ["Download for Windows", "تحميل لويندوز"],
+  btn_src: ["Source code", "الشيفرة المصدرية"],
+  fact1: ["Works with no internet", "يعمل بدون إنترنت"],
+  fact2: ["Finds devices by itself", "يجد الأجهزة تلقائياً"],
+  fact3: ["Echo cancellation", "إلغاء الصدى"],
+  fact4: ["Runs in the background", "يعمل في الخلفية"],
+  feat_h: ["A walkie-talkie, an intercom and video calls, in one app", "لاسلكي وإنتركم ومكالمات فيديو في تطبيق واحد"],
+  feat_sub: ["Everything stays on your own network. Nothing is sent to us or to any server, and there is nothing to sign up for.", "كل شيء يبقى داخل شبكتك. لا يُرسل شيء إلينا أو إلى أي خادم، ولا يوجد ما تسجّل فيه."],
+  phone_h: ["See it on the phone", "شاهده على الجوال"],
+  phone_sub: ["A demo team in English or Arabic. The same app runs on tablets and on Windows with a wider layout. Click a picture to enlarge it.", "فريق تجريبي بالعربية أو الإنجليزية. التطبيق نفسه يعمل على الأجهزة اللوحية وويندوز بتصميم أعرض. اضغط على أي صورة لتكبيرها."],
+  start_h: ["Ready in a minute", "جاهز خلال دقيقة"],
+  start_1: ["Install from Google Play, or run the Windows installer (no admin rights needed).", "ثبّته من Google Play، أو شغّل مثبّت ويندوز (لا يحتاج صلاحيات المسؤول)."],
+  start_2: ["Type your name and, if you like, add a photo. That is the whole setup.", "اكتب اسمك وأضف صورة إن أردت. هذا كل الإعداد."],
+  start_3: ["Connect every device to the same Wi-Fi, or to one phone's hotspot. They show up on each other's list within seconds.", "صِل كل الأجهزة بنفس الواي فاي أو بنقطة اتصال جوال واحد. ستظهر في قوائم بعضها خلال ثوانٍ."],
+  start_4: ["Hold the big button to talk to your channel, or tap the phone or camera next to a name to call.", "اضغط مطولاً على الزر الكبير لتتحدث مع قناتك، أو اضغط على السماعة أو الكاميرا بجانب الاسم للاتصال."],
+  how_h: ["How it works", "كيف يعمل"],
+  how_1h: ["Finding each other", "كيف تجد الأجهزة بعضها"],
+  how_1: ["Every device says \"I'm here\" on the local network every two seconds (a UDP broadcast on port <span class=\"ports\">47821</span>). Networks that block this can add a device by its address.", "كل جهاز يعلن عن وجوده على الشبكة المحلية كل ثانيتين (بث UDP على المنفذ <span class=\"ports\">47821</span>). وفي الشبكات التي تمنع ذلك يمكن إضافة الجهاز بعنوانه."],
+  how_2h: ["Talking and calls", "التحدث والمكالمات"],
+  how_2: ["Sound and video use WebRTC, the same technology as video meetings, straight between the devices. Each device runs a tiny server on port <span class=\"ports\">47820</span> only to set calls up.", "الصوت والفيديو يستخدمان WebRTC، وهي تقنية اجتماعات الفيديو نفسها، مباشرة بين الأجهزة. ويشغّل كل جهاز خادماً صغيراً على المنفذ <span class=\"ports\">47820</span> لبدء المكالمات فقط."],
+  how_3h: ["Clear sound", "صوت واضح"],
+  how_3: ["Echo cancellation, noise suppression and automatic volume are on by default and can be switched off in Settings. Android phones also use their own hardware echo canceller.", "إلغاء الصدى وتقليل الضوضاء وضبط الصوت التلقائي مفعّلة افتراضياً ويمكن إيقافها من الإعدادات. وتستخدم جوالات أندرويد أيضاً معالج الصدى المدمج فيها."],
+  dl_h: ["Download", "التحميل"],
+  dl_sub: ["Free to use, at home, at work or on site.", "مجاني للاستخدام في المنزل أو العمل أو الموقع."],
+  dl_play: ["Google Play", "Google Play"],
+  dl_play_d: ["For Android phones and tablets. Updates come through the Play Store.", "لجوالات وأجهزة أندرويد اللوحية. تصل التحديثات عبر المتجر."],
+  dl_setup: ["Windows installer", "مثبّت ويندوز"],
+  dl_setup_d: ["Installs for the current user. Upgrades keep your settings, and the app offers new versions itself.", "يُثبَّت للمستخدم الحالي. التحديثات تحافظ على إعداداتك، والتطبيق يعرض الإصدارات الجديدة بنفسه."],
+  dl_zip: ["Windows, no install", "ويندوز بدون تثبيت"],
+  dl_zip_d: ["Unzip and run quantum_intercom.exe.", "فك الضغط وشغّل quantum_intercom.exe."],
+  dl_all: ["All versions", "كل الإصدارات"],
+  dl_all_d: ["Earlier releases and what changed in each one.", "الإصدارات السابقة وما تغيّر في كل منها."],
+  dl_note: ["Need billing, accounting or a POS? See <a href=\"https://www.quantum-billing.com/en\">Quantum Billing</a>, from the same team.", "تحتاج فوترة أو محاسبة أو نقطة بيع؟ اطّلع على <a href=\"https://www.quantum-billing.com/ar/\">كوانتم بيلنج</a> من نفس الفريق."],
+  faq_h: ["Questions and answers", "أسئلة وأجوبة"],
+  qb_tag: ["From the same team", "من نفس الفريق"],
+  qb_h: ["Running a business? Try Quantum Billing", "تدير نشاطاً تجارياً؟ جرّب كوانتم بيلنج"],
+  qb_sub: ["Quantum Intercom is one of our free apps. When you need invoices, accounting, branches and more users, Quantum Billing is the complete system from the team behind this app.", "كوانتم إنتركم أحد تطبيقاتنا المجانية. وعندما تحتاج فواتير ومحاسبة وفروعاً ومستخدمين أكثر، فإن كوانتم بيلنج هو النظام المتكامل من الفريق نفسه."],
+  qb_btn: ["Visit Quantum Billing", "زر موقع كوانتم بيلنج"],
+  qb_1: ["Invoices and ZATCA<small>E-invoicing ready for Saudi Arabia</small>", "الفواتير وزاتكا<small>فوترة إلكترونية جاهزة للسعودية</small>"],
+  qb_2: ["Full accounting<small>Accounts, journals and financial statements</small>", "محاسبة كاملة<small>حسابات وقيود وقوائم مالية</small>"],
+  qb_3: ["Branches<small>Several shops in one system</small>", "الفروع<small>عدة فروع في نظام واحد</small>"],
+  qb_4: ["More users<small>Each employee with their own login and rights</small>", "مستخدمون أكثر<small>لكل موظف دخوله وصلاحياته</small>"],
+  foot1: ["Quantum Intercom, by Quantum Billing, LLC.", "كوانتم إنتركم، من Quantum Billing, LLC."],
+  foot2: ["Need billing or accounting? See <a href=\"https://www.quantum-billing.com/en\">Quantum Billing</a>.", "تحتاج فوترة أو محاسبة؟ اطّلع على <a href=\"https://www.quantum-billing.com/ar/\">كوانتم بيلنج</a>."],
+  foot_privacy: ["Privacy policy", "سياسة الخصوصية"],
+  lb_full: ["Open full size", "فتح بالحجم الكامل"],
+};
+const FEATURES = [
+  ["#4338CA", "Push to talk", "Hold the big button, or a volume key, or the space bar on a PC, and everyone on your channel hears you. A short beep marks the start and the end.", "اضغط وتحدث", "اضغط مطولاً على الزر الكبير أو زر الصوت أو زر المسافة في الحاسوب، فيسمعك كل من على قناتك. ونغمة قصيرة عند البدء والانتهاء."],
+  ["#FF6B4A", "16 channels", "Teams pick a channel, like on a radio. Only people on the same channel hear each other, and you see who is on each one.", "16 قناة", "تختار كل مجموعة قناة كما في أجهزة اللاسلكي. يسمع بعضهم بعضاً فقط من على نفس القناة، وترى من على كل قناة."],
+  ["#7C3AED", "Video calls", "Call one person with video: switch the camera, turn it off, mute, or put the sound on the speaker. Standard or HD video.", "مكالمات فيديو", "اتصل بشخص بالفيديو: بدّل الكاميرا أو أغلقها أو اكتم الصوت أو شغّل مكبر الصوت. فيديو بجودة عادية أو عالية."],
+  ["#0E7490", "Voice calls", "A private voice call to anyone on the list. Turn on automatic answering and a tablet on the wall works like a classic intercom.", "مكالمات صوتية", "مكالمة صوتية خاصة مع أي شخص في القائمة. فعّل الرد التلقائي فيعمل جهاز لوحي على الحائط مثل الإنتركم التقليدي."],
+  ["#15803D", "Echo cancellation", "No more hearing yourself back. Echo cancellation, noise suppression and automatic volume are on from the start.", "إلغاء الصدى", "لن تسمع صوتك يعود إليك. إلغاء الصدى وتقليل الضوضاء وضبط الصوت التلقائي مفعّلة من البداية."],
+  ["#1D4ED8", "Finds everyone by itself", "Devices on the same Wi-Fi or hotspot appear on the list within seconds, with no codes to type. You can still add one by its address.", "يجد الجميع تلقائياً", "تظهر الأجهزة المتصلة بنفس الواي فاي أو نقطة الاتصال في القائمة خلال ثوانٍ دون رموز تكتبها. ويمكنك إضافة جهاز بعنوانه أيضاً."],
+  ["#BE185D", "Name and photo", "Everyone shows with their own name and profile picture, taken with the camera or chosen from the gallery.", "الاسم والصورة", "يظهر كل شخص باسمه وصورته الشخصية، يلتقطها بالكاميرا أو يختارها من المعرض."],
+  ["#B45309", "Runs in the background", "Turn it on and the app keeps listening with the screen off or another app open, and rings for incoming calls.", "يعمل في الخلفية", "فعّله فيستمر التطبيق في الاستماع والشاشة مغلقة أو أثناء استخدام تطبيق آخر، ويرن للمكالمات الواردة."],
+  ["#0F766E", "No internet, no account", "Made for sites, warehouses, events, schools, homes and places with no signal. Nothing to sign up for and nothing leaves your network.", "بدون إنترنت ولا حساب", "مصمم للمواقع والمستودعات والفعاليات والمدارس والمنازل والأماكن بلا تغطية. لا تسجيل ولا يخرج شيء من شبكتك."],
+  ["#1E1B4B", "Phones and PCs together", "Android phones, tablets and Windows PCs talk to each other. In Arabic and English, right to left included.", "الجوالات والحواسيب معاً", "تتواصل جوالات وأجهزة أندرويد اللوحية وحواسيب ويندوز مع بعضها. بالعربية والإنجليزية مع دعم الكتابة من اليمين إلى اليسار."],
+];
+const FAQ = [
+  ["Is it really free?", "Yes. You can use Quantum Intercom for free, at home or at work. The licence (PolyForm Shield) only forbids selling it or using its code to build a competing product.", "هل هو مجاني فعلاً؟", "نعم. يمكنك استخدام كوانتم إنتركم مجاناً في المنزل أو العمل. الرخصة (PolyForm Shield) تمنع فقط بيعه أو استخدام شيفرته لمنتج منافس."],
+  ["Does it need the internet?", "No. The devices only need to be on the same local network: the same Wi-Fi, or one phone's hotspot with the others connected to it. A Wi-Fi router with no internet works too.", "هل يحتاج إلى إنترنت؟", "لا. تحتاج الأجهزة فقط أن تكون على نفس الشبكة المحلية: نفس الواي فاي، أو نقطة اتصال جوال واحد والبقية متصلة بها. ويعمل أيضاً مع راوتر واي فاي بدون إنترنت."],
+  ["Why don't I see the other device?", "Check that both are on the same Wi-Fi and the app is open on both. Some guest and office networks keep devices apart (\"client isolation\"); there, use a phone hotspot or ask for it to be turned off. On Windows, allow Quantum Intercom on private networks when the firewall asks. You can also add a device by the address shown at the top of its screen.", "لماذا لا أرى الجهاز الآخر؟", "تأكد أن الجهازين على نفس الواي فاي وأن التطبيق مفتوح على كليهما. بعض شبكات الضيوف والمكاتب تعزل الأجهزة عن بعضها؛ استخدم حينها نقطة اتصال جوال أو اطلب إيقاف العزل. وفي ويندوز اسمح لكوانتم إنتركم على الشبكات الخاصة عندما يسأل جدار الحماية. ويمكنك أيضاً إضافة الجهاز بالعنوان الظاهر أعلى شاشته."],
+  ["How many people can be on one channel?", "Each device connects to each other device on the channel directly, so it works best with up to about eight people on a channel. Use more channels for bigger teams.", "كم شخصاً يمكن أن يكون على القناة؟", "كل جهاز يتصل مباشرة بكل جهاز آخر على القناة، لذلك يعمل بأفضل شكل مع ثمانية أشخاص تقريباً على القناة. استخدم قنوات أكثر للفرق الكبيرة."],
+  ["Does it keep working with the screen off?", "Turn on Settings › Running in the background › Keep running in the background. Android then shows a notification while the app listens. Some phones also need the app set to \"Unrestricted\" in the battery settings; the app has a shortcut there.", "هل يستمر في العمل والشاشة مغلقة؟", "فعّل الإعدادات › العمل في الخلفية › الاستمرار في العمل في الخلفية. سيعرض أندرويد إشعاراً طوال استماع التطبيق. وبعض الجوالات تحتاج أيضاً ضبط التطبيق على \"غير مقيد\" في إعدادات البطارية، وفي التطبيق اختصار لذلك."],
+  ["Can anyone else listen in?", "Only devices on your network running the app and on your channel. The sound and video between devices are encrypted by WebRTC (DTLS-SRTP), and nothing goes through our servers or anyone else's.", "هل يمكن لأحد آخر أن يستمع؟", "فقط الأجهزة على شبكتك التي تشغّل التطبيق وعلى قناتك. والصوت والفيديو بين الأجهزة مشفّران عبر WebRTC (DTLS-SRTP)، ولا يمر شيء عبر خوادمنا أو خوادم غيرنا."],
+  ["Does it work over Bluetooth or with iPhones?", "Not yet: this version works over Wi-Fi and hotspots, on Android and Windows. Bluetooth headsets work during calls.", "هل يعمل عبر البلوتوث أو مع الآيفون؟", "ليس بعد: هذا الإصدار يعمل عبر الواي فاي ونقاط الاتصال على أندرويد وويندوز. وتعمل سماعات البلوتوث أثناء المكالمات."],
+];
+const MOBILE = { en: [], ar: [] };
+const SHOTS = [
+  ["home", "The channel and who is nearby", "القناة ومن حولك"],
+  ["talking", "Talking to the channel", "التحدث على القناة"],
+  ["channels", "16 channels", "16 قناة"],
+  ["incoming", "An incoming video call", "مكالمة فيديو واردة"],
+  ["video_call", "A video call", "مكالمة فيديو"],
+  ["voice_call", "A voice call", "مكالمة صوتية"],
+  ["setup", "Setup: your name and photo", "الإعداد: اسمك وصورتك"],
+  ["settings", "Settings", "الإعدادات"],
+];
+const el = (tag, props, ...kids) => { const e = Object.assign(document.createElement(tag), props); e.append(...kids); return e; };
+const shot = (dir, f, c) => el('figure', {},
+  el('a', { href: dir + f + '.png', className: 'zoom', title: c }, el('img', { src: 'screenshots/small/' + f + '.jpg', alt: c, loading: 'lazy' })),
+  el('figcaption', { dir: 'auto' }, c));
+
+let lang = 'en';
+function setTab(l) {
+  document.querySelectorAll('.tabs[data-for=mobile] button').forEach(b => b.classList.toggle('on', b.dataset.l === l));
+  document.getElementById('mobile').replaceChildren(...SHOTS.filter(s => AVAIL.includes(l + '-' + s[0]))
+    .map(s => shot('screenshots/', l + '-' + s[0], s[l === 'ar' ? 2 : 1])));
+}
+document.querySelector('.tabs').addEventListener('click', e => { const b = e.target.closest('button'); if (b) setTab(b.dataset.l); });
+
+function setLang(l, remember) {
+  lang = l; const ar = l === 'ar', i = ar ? 1 : 0;
+  document.documentElement.lang = l; document.documentElement.dir = ar ? 'rtl' : 'ltr';
+  document.querySelectorAll('[data-t]').forEach(e => { const v = T[e.dataset.t]; if (v) e.innerHTML = v[i]; });
+  document.querySelectorAll('[data-href=qb]').forEach(a => { a.href = ar ? 'https://www.quantum-billing.com/ar/' : 'https://www.quantum-billing.com/en'; });
+  const btn = document.getElementById('lang');
+  btn.textContent = ar ? 'English' : 'العربية'; btn.lang = ar ? 'en' : 'ar';
+  document.title = ar ? 'كوانتم إنتركم: لاسلكي ومكالمات فيديو مجانية عبر الواي فاي بدون إنترنت' : 'Quantum Intercom: free walkie-talkie and video intercom over Wi-Fi, no internet needed';
+  document.getElementById('features-list').replaceChildren(...FEATURES.map(f =>
+    el('div', { className: 'feature' }, el('i', { style: 'background:' + f[0] }), el('h3', { textContent: f[ar ? 3 : 1] }), el('p', { textContent: f[ar ? 4 : 2] }))));
+  document.getElementById('faq-list').replaceChildren(...FAQ.map(q =>
+    el('details', {}, el('summary', { textContent: q[ar ? 2 : 0] }), el('p', { textContent: q[ar ? 3 : 1] }))));
+  document.getElementById('hero-shot').replaceChildren(AVAIL.includes(l + '-home') ? shot('screenshots/', l + '-home', ar ? 'الرئيسية' : 'Home') : el('img', { src: 'icon.png', alt: '', className: 'hero-shot' }));
+  document.getElementById('screens').hidden = !AVAIL.some(a => a.startsWith(l + '-'));
+  setTab(l);
+  if (remember) { try { localStorage.setItem('qic_lang', l); } catch (e) {} history.replaceState(null, '', '?lang=' + l + location.hash); }
+}
+document.getElementById('lang').addEventListener('click', () => setLang(lang === 'ar' ? 'en' : 'ar', true));
+
+// Image viewer: any a.zoom opens here; arrows move within the same gallery.
+const lb = document.getElementById('lb'), lbImg = document.getElementById('lb-img');
+let items = [], at = 0, lastFocus = null;
+function render() {
+  const a = items[at]; lbImg.classList.remove('ready');
+  lbImg.src = a.href; lbImg.alt = a.title;
+  document.getElementById('lb-cap').textContent = a.title;
+  document.getElementById('lb-count').textContent = items.length > 1 ? `${at + 1} / ${items.length}` : '';
+  document.getElementById('lb-full').href = a.href;
+  const many = items.length > 1;
+  document.getElementById('lb-prev').hidden = document.getElementById('lb-next').hidden = !many;
+  // Load the neighbours early so the arrows feel instant.
+  if (many) [1, -1].forEach(d => { new Image().src = items[(at + d + items.length) % items.length].href; });
+}
+lbImg.addEventListener('load', () => lbImg.classList.add('ready'));
+function openLb(a) {
+  const group = a.closest('.gallery, .phones') || a.parentElement;
+  items = [...group.querySelectorAll('a.zoom')]; at = items.indexOf(a);
+  lastFocus = document.activeElement; lb.classList.add('open'); document.body.classList.add('locked');
+  render(); document.getElementById('lb-x').focus();
+}
+function closeLb() { lb.classList.remove('open'); document.body.classList.remove('locked'); lbImg.removeAttribute('src'); if (lastFocus) lastFocus.focus(); }
+const step = d => { at = (at + d + items.length) % items.length; render(); };
+document.addEventListener('click', e => {
+  const a = e.target.closest('a.zoom');
+  if (a && !e.ctrlKey && !e.metaKey && !e.shiftKey) { e.preventDefault(); openLb(a); }
+});
+document.getElementById('lb-x').onclick = closeLb;
+// Left/right follow the screen in both languages: "next" is always the right arrow.
+document.getElementById('lb-prev').onclick = () => step(-1);
+document.getElementById('lb-next').onclick = () => step(1);
+lb.addEventListener('click', e => { if (e.target === lb) closeLb(); });
+document.addEventListener('keydown', e => {
+  if (!lb.classList.contains('open')) return;
+  if (e.key === 'Escape') closeLb();
+  else if (e.key === 'ArrowRight') step(1);
+  else if (e.key === 'ArrowLeft') step(-1);
+});
+let sx = null;
+lb.addEventListener('touchstart', e => { sx = e.touches[0].clientX; }, { passive: true });
+lb.addEventListener('touchend', e => {
+  if (sx === null) return; const dx = e.changedTouches[0].clientX - sx; sx = null;
+  if (Math.abs(dx) > 50) step(dx < 0 ? 1 : -1);
+});
+
+
+const AVAIL = [];
+{
+  const q = new URLSearchParams(location.search).get('lang');
+  let saved = null; try { saved = localStorage.getItem('qic_lang'); } catch (e) {}
+  const nav = (navigator.language || '').startsWith('ar') ? 'ar' : 'en';
+  setLang(q === 'ar' || q === 'en' ? q : (saved || nav), false);
+}
+</script>
+</body>
+</html>

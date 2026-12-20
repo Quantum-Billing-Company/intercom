@@ -1,0 +1,169 @@
+import 'dart:async';
+import 'dart:convert';
+import 'dart:io';
+
+import 'package:flutter/foundation.dart';
+
+import 'protocol.dart';
+
+/// One message from another device.
+class Signal {
+  final String from;
+  final Map<String, dynamic> data;
+
+  /// The address it came from.
+  final String address;
+  const Signal(this.from, this.data, this.address);
+
+  String get type => data['t'] as String? ?? '';
+}
+
+/// The small HTTP server every device runs on the local network:
+///
+/// * `GET /hello` - who this is, the same fields as a discovery beacon
+/// * `GET /avatar` - the profile picture (JPEG)
+/// * `GET /ws?id=<caller>` - a WebSocket for call set-up messages
+///
+/// Calls themselves go peer to peer through WebRTC; this only carries the
+/// offers, answers and network candidates that start them.
+class SignalHub {
+  final Beacon Function() me;
+  final Uint8List? Function() avatar;
+
+  /// A device opened a connection and said who it is.
+  final void Function(Beacon b, String address)? onHello;
+
+  HttpServer? _server;
+  final Map<String, WebSocket> _socks = {};
+  final _messages = StreamController<Signal>.broadcast();
+  final Map<String, Future<WebSocket?>> _connecting = {};
+
+  SignalHub({required this.me, required this.avatar, this.onHello});
+
+  Stream<Signal> get messages => _messages.stream;
+  int get port => _server?.port ?? 0;
+  bool get running => _server != null;
+
+  /// Starts on [signalPort], or the next free port after it.
+  Future<void> start({int first = signalPort, InternetAddress? bind}) async {
+    if (_server != null) return;
+    for (var p = first; p < first + 20; p++) {
+      try {
+        _server = await HttpServer.bind(bind ?? InternetAddress.anyIPv4, p);
+        break;
+      } on SocketException {
+        continue;
+      }
+    }
+    _server ??= await HttpServer.bind(bind ?? InternetAddress.anyIPv4, 0);
+    _server!.listen(_handle, onError: (_) {});
+  }
+
+  Future<void> stop() async {
+    for (final s in _socks.values) {
+      try {
+        await s.close();
+      } catch (_) {}
+    }
+    _socks.clear();
+    await _server?.close(force: true);
+    _server = null;
+  }
+
+  Future<void> _handle(HttpRequest r) async {
+    try {
+      final res = r.response;
+      switch (r.uri.path) {
+        case '/hello':
+          res.headers.contentType = ContentType.json;
+          res.write(jsonEncode(me().toJson()));
+          await res.close();
+        case '/avatar':
+          final a = avatar();
+          if (a == null) {
+            res.statusCode = HttpStatus.notFound;
+          } else {
+            res.headers.contentType = ContentType('image', 'jpeg');
+            res.headers.set('Cache-Control', 'no-store');
+            res.add(a);
+          }
+          await res.close();
+        case '/ws':
+          final id = r.uri.queryParameters['id'] ?? '';
+          if (id.isEmpty || !WebSocketTransformer.isUpgradeRequest(r)) {
+            res.statusCode = HttpStatus.badRequest;
+            await res.close();
+            return;
+          }
+          final ws = await WebSocketTransformer.upgrade(r);
+          ws.pingInterval = const Duration(seconds: 10);
+          _attach(id, ws, r.connectionInfo?.remoteAddress.address ?? '');
+        default:
+          res.statusCode = HttpStatus.notFound;
+          res.write('Quantum Intercom');
+          await res.close();
+      }
+    } catch (_) {
+      // A bad request from the network must never stop the server.
+    }
+  }
+
+  void _attach(String id, WebSocket ws, String address) {
+    _socks[id] = ws;
+    ws.listen((raw) {
+      if (raw is! String || raw.length > 256 * 1024) return;
+      try {
+        final m = jsonDecode(raw);
+        if (m is! Map<String, dynamic>) return;
+        if (m['t'] == Msg.hello) {
+          final b = Beacon.fromJson({...m, 'app': appTag});
+          if (b != null && b.id == id) onHello?.call(b, address);
+          return;
+        }
+        _messages.add(Signal(id, m, address));
+      } catch (_) {}
+    }, onDone: () {
+      if (identical(_socks[id], ws)) _socks.remove(id);
+    }, onError: (_) {
+      if (identical(_socks[id], ws)) _socks.remove(id);
+    }, cancelOnError: true);
+  }
+
+  Map<String, dynamic> _helloMsg() => {...me().toJson(), 't': Msg.hello};
+
+  Future<WebSocket?> _socket(String peerId, String url) {
+    final open = _socks[peerId];
+    if (open != null && open.readyState == WebSocket.open) return Future.value(open);
+    return _connecting[peerId] ??= () async {
+      try {
+        final ws =
+            await WebSocket.connect('${url.replaceFirst('http', 'ws')}/ws?id=${Uri.encodeQueryComponent(me().id)}')
+                .timeout(const Duration(seconds: 4));
+        ws.pingInterval = const Duration(seconds: 10);
+        ws.add(jsonEncode(_helloMsg()));
+        _attach(peerId, ws, Uri.parse(url).host);
+        return ws;
+      } catch (_) {
+        return null;
+      } finally {
+        _connecting.remove(peerId);
+      }
+    }();
+  }
+
+  /// Sends [data] to the device [peerId] at [url] (http://host:port),
+  /// connecting first if needed. False when it can't be reached.
+  Future<bool> send(String peerId, String url, Map<String, dynamic> data) async {
+    final ws = await _socket(peerId, url);
+    if (ws == null) return false;
+    try {
+      ws.add(jsonEncode(data));
+      return true;
+    } catch (_) {
+      _socks.remove(peerId);
+      return false;
+    }
+  }
+
+  bool connected(String peerId) => _socks[peerId]?.readyState == WebSocket.open;
+}

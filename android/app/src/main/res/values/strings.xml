@@ -1,0 +1,6 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">Quantum Intercom</string>
+    <string name="channel_background">Running in the background</string>
+    <string name="channel_calls">Incoming calls</string>
+</resources>
