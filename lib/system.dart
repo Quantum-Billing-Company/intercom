@@ -77,6 +77,13 @@ class System {
     await _call('beep', start);
   }
 
+  /// Asks Android for 'mic', 'camera' and 'notifications' where not given
+  /// yet. True when all of them are allowed (always true off Android).
+  static Future<bool> permissions(List<String> which) async {
+    if (!_android) return true;
+    return (await _call<bool>('permissions', which)) ?? false;
+  }
+
   /// Sends the app to the background instead of closing it (Back with the
   /// background setting on).
   static Future<void> moveToBack() => _call('moveToBack');

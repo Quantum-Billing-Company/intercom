@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:package_info_plus/package_info_plus.dart';
-import 'package:permission_handler/permission_handler.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../engine/intercom.dart';
@@ -40,9 +39,8 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   Future<void> _background(bool v) async {
     if (v && _android) {
-      await Permission.microphone.request();
-      final n = await Permission.notification.request();
-      if (!n.isGranted && mounted) toast(context, tr('notify_needed'));
+      final ok = await System.permissions(['mic', 'notifications']);
+      if (!ok && mounted) toast(context, tr('notify_needed'));
     }
     await prefs.set('background', v);
     await intercom.applyBackground();
@@ -105,7 +103,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
               title: Text(tr('speaker_default')),
               subtitle: Text(tr('speaker_default_hint')),
               value: prefs.speaker,
-              onChanged: (v) => prefs.set('speaker', v),
+              onChanged: (v) async {
+                await prefs.set('speaker', v);
+                await intercom.talk.applySpeaker();
+              },
             ),
           SwitchListTile(
             secondary: const Icon(Icons.notifications_active_outlined),

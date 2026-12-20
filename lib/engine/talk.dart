@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 
 import 'package:flutter/foundation.dart';
 import 'package:flutter_webrtc/flutter_webrtc.dart';
@@ -26,6 +27,14 @@ class Talk extends ChangeNotifier {
   final Map<String, Link> _links = {};
   final Map<String, DateTime> _talkers = {};
   final Set<String> _connected = {};
+
+  /// Each connection's session id (made by the side that offers), so
+  /// candidates for a new connection never land on an old one.
+  final Map<String, String> _sid = {};
+
+  /// Candidates that came before the offer they belong to, by device/session.
+  final Map<String, List<Map<String, dynamic>>> _earlyIce = {};
+  int _sidCount = 0;
   MediaStream? _mic;
   bool _running = false;
   bool _suspended = false;
@@ -86,11 +95,21 @@ class Talk extends ChangeNotifier {
       _mic = await navigator.mediaDevices.getUserMedia({'audio': audioConstraints(), 'video': false});
       micError = false;
       _applyMic();
+      await applySpeaker();
     } catch (e) {
       debugPrint('mic: $e');
       micError = true;
     }
     notifyListeners();
+  }
+
+  /// A walkie-talkie plays on the loudspeaker (Android would pick the
+  /// earpiece for a voice connection), unless that setting is off.
+  Future<void> applySpeaker() async {
+    if (kIsWeb || !Platform.isAndroid) return;
+    try {
+      await Helper.setSpeakerphoneOn(prefs.speaker);
+    } catch (_) {}
   }
 
   /// Opens the microphone again, e.g. after the echo settings changed.
@@ -147,10 +166,10 @@ class Talk extends ChangeNotifier {
     }
   }
 
-  Future<Link> _newLink(String id) async {
+  Future<Link> _newLink(String id, String sid) async {
     late final Link l;
     l = await Link.create(
-      onIce: (c) => send(id, {'t': Msg.gIce, 'ch': channel, ...Link.iceJson(c)}),
+      onIce: (c) => send(id, {'t': Msg.gIce, 'ch': channel, 'sid': sid, ...Link.iceJson(c)}),
       onState: (s) {
         if (s == RTCPeerConnectionState.RTCPeerConnectionStateConnected) {
           if (_connected.add(id)) notifyListeners();
@@ -172,17 +191,21 @@ class Talk extends ChangeNotifier {
   }
 
   Future<void> _offerTo(String id) async {
-    final l = await _newLink(id);
+    final sid = '${selfId()}-${DateTime.now().microsecondsSinceEpoch}-${_sidCount++}';
+    final l = await _newLink(id, sid);
     _links[id] = l;
+    _sid[id] = sid;
     final sdp = await l.offer();
-    if (!await send(id, {'t': Msg.gOffer, 'ch': channel, 'sdp': sdp})) await _drop(id);
+    if (!await send(id, {'t': Msg.gOffer, 'ch': channel, 'sid': sid, 'sdp': sdp})) await _drop(id);
   }
 
   Future<void> _drop(String id, {bool bye = false}) async {
     final l = _links.remove(id);
+    final sid = _sid.remove(id);
+    _earlyIce.removeWhere((k, _) => k.startsWith('$id/'));
     _connected.remove(id);
     _talkers.remove(id);
-    if (bye) send(id, {'t': Msg.gBye, 'ch': channel});
+    if (bye) send(id, {'t': Msg.gBye, 'ch': channel, if (sid != null) 'sid': sid});
     await l?.close();
     notifyListeners();
   }
@@ -201,21 +224,38 @@ class Talk extends ChangeNotifier {
     switch (s.type) {
       case Msg.gOffer:
         if (!mine || _suspended) {
-          send(s.from, {'t': Msg.gBye, 'ch': ch});
+          send(s.from, {'t': Msg.gBye, 'ch': ch, 'sid': s.data['sid']});
           return;
         }
+        final sid = s.data['sid'] as String? ?? '';
+        final early = _earlyIce.remove('${s.from}/$sid') ?? const <Map<String, dynamic>>[];
         // A new offer replaces any older connection (the other side restarted).
         if (_links.containsKey(s.from)) await _drop(s.from);
-        final l = await _newLink(s.from);
+        final l = await _newLink(s.from, sid);
         _links[s.from] = l;
+        _sid[s.from] = sid;
+        for (final m in early) {
+          await l.addIce(m);
+        }
         final sdp = await l.answer(s.data['sdp'] as String? ?? '');
-        await send(s.from, {'t': Msg.gAnswer, 'ch': channel, 'sdp': sdp});
+        await send(s.from, {'t': Msg.gAnswer, 'ch': channel, 'sid': sid, 'sdp': sdp});
       case Msg.gAnswer:
-        if (mine) await _links[s.from]?.accept(s.data['sdp'] as String? ?? '');
+        if (mine && _sid[s.from] == s.data['sid']) await _links[s.from]?.accept(s.data['sdp'] as String? ?? '');
       case Msg.gIce:
-        if (mine) await _links[s.from]?.addIce(s.data);
+        if (!mine) return;
+        final sid = s.data['sid'] as String? ?? '';
+        final l = _links[s.from];
+        if (l != null && _sid[s.from] == sid) {
+          await l.addIce(s.data);
+        } else {
+          // Its offer has not arrived yet.
+          final q = _earlyIce.putIfAbsent('${s.from}/$sid', () => []);
+          if (q.length < 50) q.add(s.data);
+          if (_earlyIce.length > 40) _earlyIce.remove(_earlyIce.keys.first);
+        }
       case Msg.gBye:
-        if (_links.containsKey(s.from)) await _drop(s.from);
+        final sid = s.data['sid'];
+        if (_links.containsKey(s.from) && (sid == null || sid == _sid[s.from])) await _drop(s.from);
       case Msg.talk:
         if (!mine) return;
         final on = s.data['on'] == true;

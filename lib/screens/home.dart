@@ -3,7 +3,6 @@ import 'dart:io';
 import 'package:flutter/foundation.dart';
 import 'package:flutter/material.dart';
 import 'package:flutter/services.dart';
-import 'package:permission_handler/permission_handler.dart';
 
 import '../engine/intercom.dart';
 import '../net/discovery.dart';
@@ -64,10 +63,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _startUp() async {
-    if (_android) {
-      await Permission.microphone.request();
-      if (prefs.background) await Permission.notification.request();
-    }
+    await System.permissions(['mic', if (prefs.background) 'notifications']);
     await intercom.start();
     System.talkKeys(prefs.keysTalk);
   }

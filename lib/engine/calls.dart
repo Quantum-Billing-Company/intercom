@@ -1,4 +1,5 @@
 import 'dart:async';
+import 'dart:io';
 import 'dart:math';
 
 import 'package:flutter/foundation.dart';
@@ -54,6 +55,10 @@ class Calls extends ChangeNotifier {
   Timer? _endTimer;
   bool _offerSent = false;
 
+  /// Network candidates that arrived before the offer they belong to (the
+  /// sender may send them first).
+  final List<Map<String, dynamic>> _earlyIce = [];
+
   bool get active => state != CallState.idle && state != CallState.ended;
   bool get hasRemoteVideo => remoteView?.srcObject?.getVideoTracks().isNotEmpty ?? false;
 
@@ -92,6 +97,7 @@ class Calls extends ChangeNotifier {
   }
 
   Future<void> _applySpeaker() async {
+    if (kIsWeb || !Platform.isAndroid) return;
     try {
       await Helper.setSpeakerphoneOn(speaker);
     } catch (_) {}
@@ -237,8 +243,12 @@ class Calls extends ChangeNotifier {
         if (!_ours(s, id) || _link == null || !_offerSent) return;
         await _link!.accept(m['sdp'] as String? ?? '');
       case Msg.ice:
-        if (!_ours(s, id) || _link == null) return;
-        await _link!.addIce(m);
+        if (!_ours(s, id)) return;
+        if (_link == null) {
+          _earlyIce.add(m);
+        } else {
+          await _link!.addIce(m);
+        }
       case Msg.decline:
         if (!_ours(s, id)) return;
         await _finish(m['why'] == 'busy' ? 'busy' : 'declined');
@@ -255,6 +265,8 @@ class Calls extends ChangeNotifier {
 
   Future<void> _makeLink() async {
     final to = peer!.id;
+    final early = List.of(_earlyIce);
+    _earlyIce.clear();
     _link = await Link.create(
       onIce: (c) => send(to, {'t': Msg.ice, 'cid': cid, ...Link.iceJson(c)}),
       onTrack: (stream, track) {
@@ -274,10 +286,14 @@ class Calls extends ChangeNotifier {
         }
       },
     );
+    for (final m in early) {
+      await _link!.addIce(m);
+    }
   }
 
   Future<void> _finish(String why) async {
     _ringTimer?.cancel();
+    _earlyIce.clear();
     await System.stopRing();
     endReason = why;
     final link = _link;

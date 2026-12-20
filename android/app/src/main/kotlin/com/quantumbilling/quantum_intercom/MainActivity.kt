@@ -1,7 +1,9 @@
 package com.quantumbilling.quantum_intercom
 
+import android.Manifest
 import android.content.Context
 import android.content.Intent
+import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
 import android.net.wifi.WifiManager
@@ -23,6 +25,7 @@ class MainActivity : FlutterActivity() {
     private var tones: ToneGenerator? = null
     private var talkKeys = false
     private var keyDown = false
+    private var pendingPermissions: MethodChannel.Result? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -74,6 +77,23 @@ class MainActivity : FlutterActivity() {
                         talkKeys = call.arguments == true
                         result.success(null)
                     }
+                    "permissions" -> {
+                        val names = (call.arguments as? List<*>)?.mapNotNull {
+                            when (it) {
+                                "mic" -> Manifest.permission.RECORD_AUDIO
+                                "camera" -> Manifest.permission.CAMERA
+                                "notifications" -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null
+                                else -> null
+                            }
+                        } ?: emptyList()
+                        val missing = names.filter { checkSelfPermission(it) != PackageManager.PERMISSION_GRANTED }
+                        if (missing.isEmpty() || pendingPermissions != null) {
+                            result.success(missing.isEmpty())
+                        } else {
+                            pendingPermissions = result
+                            requestPermissions(missing.toTypedArray(), PERMISSIONS)
+                        }
+                    }
                     "moveToBack" -> {
                         moveTaskToBack(true)
                         result.success(null)
@@ -83,6 +103,14 @@ class MainActivity : FlutterActivity() {
             } catch (e: Exception) {
                 result.error("system", e.message, null)
             }
+        }
+    }
+
+    override fun onRequestPermissionsResult(requestCode: Int, permissions: Array<out String>, grantResults: IntArray) {
+        super.onRequestPermissionsResult(requestCode, permissions, grantResults)
+        if (requestCode == PERMISSIONS) {
+            pendingPermissions?.success(grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED })
+            pendingPermissions = null
         }
     }
 
@@ -148,5 +176,9 @@ class MainActivity : FlutterActivity() {
         Ringer.stop(this)
         stopService(Intent(this, IntercomService::class.java))
         super.onDestroy()
+    }
+
+    companion object {
+        private const val PERMISSIONS = 7
     }
 }
