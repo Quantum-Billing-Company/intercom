@@ -1,7 +1,7 @@
 name: quantum_intercom
 description: "Quantum Intercom - free walkie-talkie and video intercom for phones and PCs on the same Wi-Fi, with no internet, accounts or servers."
 publish_to: 'none'
-version: 1.0.2+3
+version: 1.0.3+4
 
 environment:
   sdk: ">=3.5.0 <4.0.0"
