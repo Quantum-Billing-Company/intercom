@@ -68,7 +68,7 @@ void main() {
         await snap(t, 'home_${label}_$lang');
         expect(t.takeException(), isNull);
         expect(find.text(lang == 'ar' ? 'عمر صالح يتحدث' : 'Omar Saleh is talking'), findsOneWidget);
-        expect(find.text(lang == 'ar' ? 'لينا حداد' : 'Lina Haddad'), findsOneWidget);
+        expect(find.text(lang == 'ar' ? 'رامي حداد' : 'Rami Haddad'), findsOneWidget);
         expect(find.byIcon(Icons.videocam_rounded), findsWidgets);
       });
     }
@@ -81,7 +81,7 @@ void main() {
     await t.pumpWidget(const IntercomApp());
     await t.pump(const Duration(milliseconds: 300));
 
-    intercom.calls.demo(people['sara'], CallState.incoming, withVideo: true, local: 'assets/demo/video_local.jpg');
+    intercom.calls.demo(people['youssef'], CallState.incoming, withVideo: true, local: 'assets/demo/video_local.jpg');
     await t.pump();
     await t.pump(const Duration(milliseconds: 600));
     await snap(t, 'call_incoming');

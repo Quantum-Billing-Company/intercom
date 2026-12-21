@@ -18,23 +18,23 @@ class Demo {
     String s(String en, String ar) => _s(lang, en, ar);
     await prefs.setAll({
       'lang': lang,
-      'name': s('Huda Al-Harbi', 'هدى الحربي'),
+      'name': s('Tariq Mansour', 'طارق منصور'),
       'onboarded': true,
       'channel': 1,
       'beeps': false,
       'keys_talk': true,
     });
-    await prefs.setAvatar(await _pic('huda'));
+    await prefs.setAvatar(await _pic('tariq'));
     intercom.addresses = ['192.168.1.23'];
     final d = intercom.directory..clear();
     final people = <String, Peer>{};
     var ip = 30;
     for (final (key, en, ar, ch, os, busy, photo) in [
       ('omar', 'Omar Saleh', 'عمر صالح', 1, 'android', false, true),
-      ('sara', 'Sara Ahmed', 'سارة أحمد', 1, 'android', false, true),
+      ('youssef', 'Youssef Amin', 'يوسف أمين', 1, 'android', false, true),
       ('khalid', 'Khalid Al-Qahtani', 'خالد القحطاني', 1, 'windows', false, true),
       ('gate', 'Front gate', 'البوابة الرئيسية', 1, 'android', false, false),
-      ('lina', 'Lina Haddad', 'لينا حداد', 3, 'android', false, true),
+      ('rami', 'Rami Haddad', 'رامي حداد', 3, 'android', false, true),
       ('faisal', 'Faisal Nasser', 'فيصل ناصر', 2, 'windows', true, true),
     ]) {
       final p = Peer(

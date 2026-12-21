@@ -69,7 +69,7 @@ void main() {
       await home();
     }
 
-    intercom.calls.demo(people['sara']!, CallState.incoming, withVideo: true, local: 'assets/demo/video_local.jpg');
+    intercom.calls.demo(people['youssef']!, CallState.incoming, withVideo: true, local: 'assets/demo/video_local.jpg');
     await shot('incoming');
     intercom.calls.demo(people['omar']!, CallState.connected,
         withVideo: true, remote: 'assets/demo/video_remote.jpg', local: 'assets/demo/video_local.jpg');
