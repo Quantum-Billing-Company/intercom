@@ -31,7 +31,11 @@ void main() {
     Future<void> wait(double seconds) async {
       final end = DateTime.now().add(Duration(milliseconds: (seconds * 1000).round()));
       while (DateTime.now().isBefore(end)) {
-        await t.pump(const Duration(milliseconds: 100));
+        // No frames come while the app is behind another screen, so only
+        // pump when it is in front.
+        if (WidgetsBinding.instance.lifecycleState == AppLifecycleState.resumed) {
+          await t.pump(const Duration(milliseconds: 100));
+        }
         await Future<void>.delayed(const Duration(milliseconds: 100));
       }
     }
