@@ -45,4 +45,18 @@ void main() {
     expect(sameNetwork('192.168.1.2', '192.168.1.200', 24), isTrue);
     expect(sameNetwork('192.168.1.2', '192.168.2.2', 24), isFalse);
   });
+
+  test('ranges typed by hand are understood', () {
+    expect(expandRange('192.168.2.20'), ['192.168.2.20']);
+    final r24 = expandRange('192.168.2.0/24')!;
+    expect(r24.length, 254);
+    expect(r24.first, '192.168.2.1');
+    expect(r24.last, '192.168.2.254');
+    expect(expandRange(' 192.168.2.* '), r24);
+    expect(expandRange('10.0.0.0/22')!.length, 1022);
+    expect(expandRange('10.0.5.10-12'), ['10.0.5.10', '10.0.5.11', '10.0.5.12']);
+    expect(expandRange('10.0.0.0/16'), isNull, reason: 'too wide to ask one by one');
+    expect(expandRange('10.0.5.12-10'), isNull);
+    expect(expandRange('printer'), isNull);
+  });
 }

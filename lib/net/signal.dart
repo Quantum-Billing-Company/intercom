@@ -77,6 +77,15 @@ class SignalHub {
     _server = null;
   }
 
+  /// Drops every connection and listens again on the same port: after a
+  /// network change the old ones may be stuck on the old network.
+  Future<void> restart({InternetAddress? bind}) async {
+    if (_server == null) return;
+    final p = port;
+    await stop();
+    await start(first: p, bind: bind);
+  }
+
   Future<void> _handle(HttpRequest r) async {
     try {
       final res = r.response;

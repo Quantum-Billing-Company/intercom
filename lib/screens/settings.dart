@@ -194,6 +194,22 @@ class _SettingsScreenState extends State<SettingsScreen> {
               textAlign: appRtl ? TextAlign.right : TextAlign.left,
             ),
           ),
+          if (prefs.extraHosts.isNotEmpty)
+            ListTile(
+              leading: const Icon(Icons.lan_rounded),
+              title: Text(tr('extra_hosts')),
+              subtitle: Text(tr('extra_hosts_hint')),
+            ),
+          for (final h in prefs.extraHosts)
+            ListTile(
+              contentPadding: const EdgeInsetsDirectional.only(start: 72, end: 12),
+              title: Text(h, textDirection: TextDirection.ltr, textAlign: appRtl ? TextAlign.right : TextAlign.left),
+              trailing: IconButton(
+                tooltip: tr('remove'),
+                icon: const Icon(Icons.close_rounded),
+                onPressed: () => intercom.removeExtra(h),
+              ),
+            ),
           if (!kIsWeb && Platform.isWindows)
             ListTile(
               leading: const Icon(Icons.shield_rounded),

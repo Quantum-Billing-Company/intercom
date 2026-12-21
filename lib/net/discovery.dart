@@ -238,15 +238,38 @@ class Discovery {
 
   static const sweepEvery = Duration(seconds: 30);
 
+  /// The network changed after start: connections opened on the old one
+  /// should be opened again.
+  final void Function()? onReopen;
+
+  /// Android's key for the network the app is bound to.
+  String _network = '';
+  bool _opened = false;
+
+  /// Addresses and ranges the user added (other subnets behind the same
+  /// access point, say), such as "192.168.2.0/24" or "10.0.5.20"; kept in
+  /// the settings.
+  final List<String> Function() extra;
+
   RawDatagramSocket? _socket;
+  bool _started = false;
   Timer? _timer;
   Timer? _manualTimer;
+  final List<Timer> _followUps = [];
   final Set<String> _manualAddresses = {};
   List<LocalAddress> _local = [];
   List<InternetAddress> _targets = [InternetAddress('255.255.255.255')];
   DateTime _lastSweep = DateTime.fromMillisecondsSinceEpoch(0);
   bool _sweeping = false;
-  bool get running => _socket != null;
+  bool _sweepAgain = false;
+
+  /// Other subnets where a device was found (by hand or from another
+  /// device's list): searched too, so the rest of that subnet shows up.
+  final Set<String> _learned = {};
+
+  /// When each address heard of from another device was last asked.
+  final Map<String, DateTime> _asked = {};
+  bool get running => _started;
   List<LocalAddress> get local => _local;
 
   Discovery({
@@ -255,22 +278,18 @@ class Discovery {
     required this.addresses,
     this.onAvatar,
     this.onNetwork,
-  });
+    this.onReopen,
+    List<String> Function()? extra,
+  }) : extra = extra ?? (() => const []);
 
   Future<void> start() async {
-    if (_socket != null) return;
-    try {
-      _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, discoveryPort, reuseAddress: true);
-    } catch (_) {
-      // Port taken (a second copy of the app): send only, still useful.
-      _socket = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
-    }
-    _socket!.broadcastEnabled = true;
-    _socket!.listen(_onEvent);
-    await networkChanged();
+    if (_started) return;
+    _started = true;
+    await networkChanged(force: true);
     _timer = Timer.periodic(beaconEvery, (t) async {
       if (t.tick % 3 == 0) await _checkNetwork();
       _send();
+      _sendRemote();
       if (DateTime.now().difference(_lastSweep) >= sweepEvery) _sweep();
       directory.expire();
     });
@@ -278,30 +297,118 @@ class Discovery {
   }
 
   Future<void> stop() async {
+    _started = false;
     _timer?.cancel();
     _manualTimer?.cancel();
+    for (final t in _followUps) {
+      t.cancel();
+    }
+    _followUps.clear();
     _timer = null;
     _manualTimer = null;
     _socket?.close();
     _socket = null;
+    _opened = false;
+  }
+
+  /// A fresh socket. On Android a socket keeps the network it was made on,
+  /// so after a network change the old one would still send to the old Wi-Fi.
+  Future<void> _openSocket() async {
+    _socket?.close();
+    _socket = null;
+    RawDatagramSocket s;
+    try {
+      s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, discoveryPort, reuseAddress: true);
+    } catch (_) {
+      // Port taken (a second copy of the app): send only, still useful.
+      s = await RawDatagramSocket.bind(InternetAddress.anyIPv4, 0);
+    }
+    s.broadcastEnabled = true;
+    s.listen(_onEvent, onError: (_) {});
+    _socket = s;
   }
 
   /// Sends a beacon now, e.g. after the name or channel changed.
-  void announce() => _send();
+  void announce() {
+    _send();
+    _sendRemote();
+  }
 
   /// The networks may have changed (Android says so, or a check found it):
-  /// look again at once on every network.
-  Future<void> networkChanged() async {
-    _local = await addresses();
+  /// look again at once on every network, with a fresh socket, and again a
+  /// few seconds later when the new network has settled.
+  Future<void> networkChanged({bool force = false, String? network}) async {
+    if (!_started) return;
+    final now = await addresses();
+    final moved = network != null && network != _network;
+    if (network != null) _network = network;
+    final changed = force || moved || !listEquals(now, _local);
+    _local = now;
     _targets = targetsFor(_local);
-    onNetwork?.call(_local);
+    if (changed || _socket == null) {
+      await _openSocket();
+      onNetwork?.call(_local);
+      if (_opened) onReopen?.call();
+      _opened = true;
+    }
     _send(ask: true);
+    _sendRemote(ask: true);
     _sweep();
+    if (changed) {
+      for (final t in _followUps) {
+        t.cancel();
+      }
+      _followUps
+        ..clear()
+        ..addAll([
+          for (final s in [3, 10])
+            Timer(Duration(seconds: s), () async {
+              // The new network may only now have its address.
+              await _checkNetwork();
+              _send(ask: true);
+              _sendRemote(ask: true);
+              _sweep();
+            }),
+        ]);
+    }
   }
 
   Future<void> _checkNetwork() async {
     final now = await addresses();
     if (!listEquals(now, _local)) await networkChanged();
+  }
+
+  /// Every address to ask one by one: the local networks, the ranges the
+  /// user added, and subnets where other devices were found. At most
+  /// [limit], local networks first.
+  List<String> sweepList({int limit = 4096}) {
+    final hosts = <String>{
+      for (final l in _local) ...sweepHosts(l.ip, l.prefix),
+      for (final r in extra()) ...?expandRange(r),
+      for (final n in _learned) ...?expandRange(n),
+    };
+    for (final l in _local) {
+      hosts.remove(l.ip);
+    }
+    return hosts.take(limit).toList();
+  }
+
+  /// Whether [ip] is on one of this device's own networks (reached by broadcast).
+  bool isLocal(String ip) => _local.any((l) => sameNetwork(ip, l.ip, l.prefix));
+
+  /// Devices on other subnets don't hear broadcasts, so they get the
+  /// beacon directly, as do the addresses added by hand.
+  void _sendRemote({bool ask = false}) {
+    final to = <String>{
+      for (final p in directory.peers)
+        for (final a in p.addresses.keys)
+          if (!isLocal(a) && ipToInt(a) != null) a,
+      for (final r in extra())
+        if (expandRange(r)?.length == 1) r.trim(),
+    };
+    for (final a in to) {
+      _send(ask: ask, to: InternetAddress(a));
+    }
   }
 
   /// The limited broadcast address plus each network's own broadcast
@@ -321,23 +428,29 @@ class Discovery {
     }
   }
 
-  /// Asks every address on every local network, a few at a time.
+  /// Asks every address on every network to search, a few at a time.
   Future<void> _sweep() async {
-    final s = _socket;
-    if (s == null || _sweeping) return;
+    if (_socket == null) return;
+    if (_sweeping) {
+      _sweepAgain = true;
+      return;
+    }
     _sweeping = true;
-    _lastSweep = DateTime.now();
     try {
-      final data = beacon(ask: true).encode();
-      final hosts = {for (final l in _local) ...sweepHosts(l.ip, l.prefix)};
-      var n = 0;
-      for (final h in hosts) {
-        try {
-          s.send(data, InternetAddress(h), discoveryPort);
-        } catch (_) {}
-        if (++n % 32 == 0) await Future<void>.delayed(const Duration(milliseconds: 15));
-        if (_socket == null) break;
-      }
+      do {
+        _sweepAgain = false;
+        _lastSweep = DateTime.now();
+        final data = beacon(ask: true).encode();
+        var n = 0;
+        for (final h in sweepList()) {
+          final s = _socket;
+          if (s == null) break;
+          try {
+            s.send(data, InternetAddress(h), discoveryPort);
+          } catch (_) {}
+          if (++n % 32 == 0) await Future<void>.delayed(const Duration(milliseconds: 15));
+        }
+      } while (_sweepAgain && _socket != null);
     } finally {
       _sweeping = false;
     }
@@ -355,6 +468,40 @@ class Discovery {
     // A device that just started, or one we did not know, hears from us at once.
     if (b.ask || !known) _send(to: d.address);
     if (p.needsAvatar) onAvatar?.call(p);
+    heardOf(b.seen);
+    if (!isLocal(d.address.address)) learnSubnet(d.address.address);
+  }
+
+  /// Addresses another device can reach (devices it knows, maybe on
+  /// another subnet): each one not known here yet is asked once in a while.
+  void heardOf(List<String> ips) {
+    if (ips.isEmpty) return;
+    final known = {for (final p in directory.peers) ...p.addresses.keys, for (final l in _local) l.ip};
+    final now = DateTime.now();
+    for (final ip in ips.take(32)) {
+      if (known.contains(ip) || ipToInt(ip) == null) continue;
+      final last = _asked[ip];
+      if (last != null && now.difference(last) < sweepEvery) continue;
+      _asked[ip] = now;
+      _send(ask: true, to: InternetAddress(ip));
+    }
+    if (_asked.length > 512) _asked.removeWhere((_, t) => now.difference(t) > sweepEvery);
+  }
+
+  /// A device answered from another subnet: search the rest of its /24 too.
+  void learnSubnet(String ip) {
+    final v = ipToInt(ip);
+    if (v == null || isLocal(ip)) return;
+    final net = '${intToIp(v & 0xFFFFFF00)}/24';
+    if (_learned.length < 16 && _learned.add(net)) _sweep();
+  }
+
+  Set<String> get learnedSubnets => _learned;
+
+  /// Asks every network and range now (a range was just added).
+  void searchNow() {
+    _sendRemote(ask: true);
+    _sweep();
   }
 
   /// Splits "192.168.1.20" or "192.168.1.20:47820" into host and port.
@@ -378,7 +525,9 @@ class Discovery {
       p.manual = true;
       _manualAddresses.add('$host:$port');
       // It may not have heard us yet: tell it straight away.
-      _send(ask: true, to: InternetAddress.tryParse(host));
+      final to = InternetAddress.tryParse(host);
+      if (to != null) _send(ask: true, to: to);
+      if (!isLocal(host)) learnSubnet(host);
     }
     return (r, p);
   }

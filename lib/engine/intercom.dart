@@ -34,6 +34,12 @@ class Intercom extends ChangeNotifier {
         addresses = [for (final a in l) a.ip];
         notifyListeners();
       },
+      // Connections made on the old network may be stuck on it.
+      onReopen: () async {
+        if (started) await hub.restart();
+        discovery.announce();
+      },
+      extra: () => prefs.extraHosts,
     );
     calls = Calls(
       send: sendTo,
@@ -73,6 +79,7 @@ class Intercom extends ChangeNotifier {
         busy: calls.active,
         ask: ask,
         ips: [for (final a in discovery.local) a.ip],
+        seen: [for (final p in directory.peers) ...p.addresses.keys].take(32).toList(),
       );
 
   Future<void> start() async {
@@ -80,7 +87,7 @@ class Intercom extends ChangeNotifier {
     started = true;
     startError = null;
     try {
-      System.onNetworkChanged = () => discovery.networkChanged();
+      System.onNetworkChanged = (n) => discovery.networkChanged(network: n);
       await System.useLan(true);
       await System.multicastLock(true);
       await hub.start();
@@ -131,6 +138,32 @@ class Intercom extends ChangeNotifier {
     if (prefs.background) applyBackground();
     notifyListeners();
   }
+
+  /// Adds a device, or a range to search ("192.168.2.0/24", "192.168.2.*",
+  /// "192.168.2.10-50"), for devices on another subnet. Ranges and devices
+  /// that answered are kept, so they are searched after a restart too.
+  Future<(AddResult, Peer?, int)> addAddress(String input) async {
+    final range = expandRange(input.trim());
+    if (range != null && range.length > 1) {
+      _keepExtra(input.trim());
+      discovery.searchNow();
+      return (AddResult.added, null, range.length);
+    }
+    final (r, p) = await discovery.addByAddress(input);
+    final a = Discovery.parseAddress(input);
+    if (p != null && a != null && a.$2 == signalPort) _keepExtra(a.$1);
+    return (r, p, 1);
+  }
+
+  void _keepExtra(String v) {
+    final l = prefs.extraHosts;
+    if (!l.contains(v)) prefs.set('extra_hosts', [...l, v]);
+  }
+
+  Future<void> removeExtra(String v) => prefs.set('extra_hosts', [
+        for (final e in prefs.extraHosts)
+          if (e != v) e
+      ]);
 
   Future<bool> sendTo(String peerId, Map<String, dynamic> msg) async {
     final p = directory[peerId];

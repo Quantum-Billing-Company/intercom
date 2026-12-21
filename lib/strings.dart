@@ -67,9 +67,19 @@ class S {
     ],
     'add_by_address': ['Add by address', 'إضافة بالعنوان'],
     'add_by_address_hint': [
-      'For networks that hide devices from each other. Type the address shown on the other device, such as 192.168.1.20.',
-      'للشبكات التي تخفي الأجهزة عن بعضها. اكتب العنوان الظاهر على الجهاز الآخر، مثل 192.168.1.20.'
+      'For networks that hide devices from each other, or devices on another subnet. Type the address shown on the other device, such as 192.168.1.20, or a whole range, such as 192.168.2.0/24.',
+      'للشبكات التي تخفي الأجهزة عن بعضها، أو لأجهزة على شبكة فرعية أخرى. اكتب العنوان الظاهر على الجهاز الآخر، مثل 192.168.1.20، أو نطاقاً كاملاً مثل 192.168.2.0/24.'
     ],
+    'range_added': [
+      'Searching {a} ({n} addresses). Devices there will show up in a few seconds.',
+      'جارٍ البحث في {a} ({n} عنوان). ستظهر الأجهزة هناك خلال ثوانٍ.'
+    ],
+    'extra_hosts': ['Other subnets', 'شبكات فرعية أخرى'],
+    'extra_hosts_hint': [
+      'Searched along with this network. Add more with Add by address.',
+      'يتم البحث فيها مع هذه الشبكة. أضف المزيد من «إضافة بالعنوان».'
+    ],
+    'remove': ['Remove', 'إزالة'],
     'address': ['Address', 'العنوان'],
     'add': ['Add', 'إضافة'],
     'added': ['{name} added', 'تمت إضافة {name}'],

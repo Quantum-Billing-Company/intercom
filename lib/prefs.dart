@@ -129,6 +129,17 @@ class Prefs extends ChangeNotifier {
   /// 'sd' (640x480), 'hd' (1280x720) or 'fhd' (1920x1080).
   String get video => _get('video', 'hd');
 
+  /// Devices and ranges on other subnets to search, added by hand.
+  List<String> get extraHosts {
+    final v = _v['extra_hosts'];
+    return v is List
+        ? [
+            for (final e in v)
+              if (e is String) e
+          ]
+        : const [];
+  }
+
   /// A Windows version the user chose to skip at the start-up check.
   String get skipUpdate => _get('skip_update', '');
 

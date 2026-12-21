@@ -18,15 +18,18 @@ class System {
   /// Called with true when a talk key goes down and false when it comes up.
   static void Function(bool down)? onTalkKey;
 
-  /// Called when Android says the networks changed (Wi-Fi joined or left).
-  static void Function()? onNetworkChanged;
+  /// Called when Android says the networks changed (Wi-Fi joined or left),
+  /// with a key for the network the app is bound to now.
+  static void Function(String network)? onNetworkChanged;
   static Timer? _ring;
 
   static void init() {
     if (!_android) return;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'talkKey') onTalkKey?.call(call.arguments == true);
-      if (call.method == 'networkChanged') onNetworkChanged?.call();
+      if (call.method == 'networkChanged') {
+        onNetworkChanged?.call(call.arguments is String ? call.arguments as String : '');
+      }
       return null;
     });
   }

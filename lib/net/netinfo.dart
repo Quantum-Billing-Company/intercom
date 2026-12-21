@@ -112,3 +112,30 @@ bool isLanInterface(String name) {
   const skip = ['rmnet', 'ccmni', 'pdp', 'wwan', 'v4-', 'clat', 'dummy', 'tun', 'ppp', 'ipsec', 'utun', 'tap'];
   return !skip.any(n.startsWith);
 }
+
+/// The addresses in a range the user typed, or null when it is not one:
+/// "192.168.2.20", "192.168.2.0/24" (a /22 or smaller), "192.168.2.*" or
+/// "192.168.2.10-50". At most [max] addresses.
+List<String>? expandRange(String input, {int max = 1024}) {
+  final s = input.trim();
+  if (ipToInt(s) != null) return [s];
+  final star = RegExp(r'^(\d{1,3}\.\d{1,3}\.\d{1,3})\.\*$').firstMatch(s);
+  if (star != null) return expandRange('${star[1]}.0/24', max: max);
+  final cidr = RegExp(r'^([\d.]+)/(\d{1,2})$').firstMatch(s);
+  if (cidr != null) {
+    final v = ipToInt(cidr[1]!);
+    final p = int.parse(cidr[2]!);
+    if (v == null || p < 22 || p > 32) return null;
+    if (p >= 31) return [cidr[1]!];
+    final m = _mask(p);
+    final net = v & m, last = (net | (~m & 0xFFFFFFFF)) & 0xFFFFFFFF;
+    return [for (var h = net + 1; h < last && h - net <= max; h++) intToIp(h)];
+  }
+  final dash = RegExp(r'^(\d{1,3}\.\d{1,3}\.\d{1,3})\.(\d{1,3})-(\d{1,3})$').firstMatch(s);
+  if (dash != null) {
+    final a = int.parse(dash[2]!), b = int.parse(dash[3]!);
+    if (a > b || b > 255 || ipToInt('${dash[1]}.$a') == null) return null;
+    return [for (var i = a; i <= b && i - a < max; i++) '${dash[1]}.$i'];
+  }
+  return null;
+}

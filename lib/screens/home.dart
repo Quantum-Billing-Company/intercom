@@ -104,7 +104,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
           TextField(
             controller: ctl,
             autofocus: true,
-            keyboardType: const TextInputType.numberWithOptions(decimal: true),
+            keyboardType: TextInputType.url,
             textDirection: TextDirection.ltr,
             decoration: InputDecoration(labelText: tr('address'), hintText: '192.168.1.20'),
             onSubmitted: (s) => Navigator.pop(c, s),
@@ -117,18 +117,20 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
     if (v == null || v.trim().isEmpty || !mounted) return;
-    final (r, p) = await intercom.discovery.addByAddress(v);
+    final (r, p, n) = await intercom.addAddress(v);
     if (!mounted) return;
     final a = v.trim();
     toast(
       context,
-      switch (r) {
-        AddResult.added => tr('added').replaceAll('{name}', p?.name ?? a),
-        AddResult.refused => tr('add_refused').replaceAll('{a}', a),
-        AddResult.notApp => tr('add_not_app').replaceAll('{a}', a),
-        AddResult.badAddress => tr('add_bad').replaceAll('{a}', a),
-        AddResult.noAnswer => tr('add_no_answer').replaceAll('{a}', a),
-      },
+      n > 1
+          ? tr('range_added').replaceAll('{a}', a).replaceAll('{n}', '$n')
+          : switch (r) {
+              AddResult.added => tr('added').replaceAll('{name}', p?.name ?? a),
+              AddResult.refused => tr('add_refused').replaceAll('{a}', a),
+              AddResult.notApp => tr('add_not_app').replaceAll('{a}', a),
+              AddResult.badAddress => tr('add_bad').replaceAll('{a}', a),
+              AddResult.noAnswer => tr('add_no_answer').replaceAll('{a}', a),
+            },
     );
   }
 

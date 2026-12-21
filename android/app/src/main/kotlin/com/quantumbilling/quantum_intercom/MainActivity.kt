@@ -34,6 +34,7 @@ class MainActivity : FlutterActivity() {
     private var pendingPermissions: MethodChannel.Result? = null
     private var lanCallback: ConnectivityManager.NetworkCallback? = null
     private val lanNetworks = LinkedHashSet<Network>()
+    private var boundNetwork: Network? = null
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -171,6 +172,7 @@ class MainActivity : FlutterActivity() {
         }
         lanCallback = null
         lanNetworks.clear()
+        boundNetwork = null
         cm.bindProcessToNetwork(null)
         if (!on) return
         val request = NetworkRequest.Builder()
@@ -181,13 +183,15 @@ class MainActivity : FlutterActivity() {
         val cb = object : ConnectivityManager.NetworkCallback() {
             override fun onAvailable(network: Network) {
                 lanNetworks.add(network)
+                boundNetwork = network
                 cm.bindProcessToNetwork(network)
                 changed()
             }
 
             override fun onLost(network: Network) {
                 lanNetworks.remove(network)
-                cm.bindProcessToNetwork(lanNetworks.lastOrNull())
+                boundNetwork = lanNetworks.lastOrNull()
+                cm.bindProcessToNetwork(boundNetwork)
                 changed()
             }
 
@@ -200,8 +204,13 @@ class MainActivity : FlutterActivity() {
         }
     }
 
+    /**
+     * Tells Dart, with the network the app is now bound to. Sockets keep the
+     * network they were opened on, so Dart opens new ones when this changes.
+     */
     private fun changed() {
-        runOnUiThread { channel?.invokeMethod("networkChanged", null) }
+        val key = boundNetwork?.networkHandle?.toString() ?: ""
+        runOnUiThread { channel?.invokeMethod("networkChanged", key) }
     }
 
     /** Android drops Wi-Fi broadcasts to save battery unless an app holds this lock. */

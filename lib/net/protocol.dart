@@ -41,6 +41,10 @@ class Beacon {
   /// still reach it when it is on two networks or moves to another one.
   final List<String> ips;
 
+  /// Addresses of other devices this one knows, so devices on other subnets
+  /// that only some can reach are passed along.
+  final List<String> seen;
+
   const Beacon({
     required this.id,
     required this.name,
@@ -51,6 +55,7 @@ class Beacon {
     this.busy = false,
     this.ask = false,
     this.ips = const [],
+    this.seen = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -65,6 +70,7 @@ class Beacon {
         if (busy) 'busy': true,
         if (ask) 'ask': true,
         if (ips.isNotEmpty) 'ips': ips,
+        if (seen.isNotEmpty) 'seen': seen,
       };
 
   List<int> encode() => utf8.encode(jsonEncode(toJson()));
@@ -88,6 +94,7 @@ class Beacon {
     if (port is! int || port <= 0 || port > 65535) return null;
     final ch = m['ch'];
     final ips = m['ips'];
+    final seen = m['seen'];
     return Beacon(
       id: id,
       name: (name is String ? name : '').trim().characters(60),
@@ -100,6 +107,12 @@ class Beacon {
       ips: ips is List
           ? [
               for (final a in ips.take(8))
+                if (a is String && _ipv4.hasMatch(a)) a
+            ]
+          : const [],
+      seen: seen is List
+          ? [
+              for (final a in seen.take(32))
                 if (a is String && _ipv4.hasMatch(a)) a
             ]
           : const [],
