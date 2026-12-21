@@ -37,6 +37,12 @@ P
 }
 
 until_mark FGS_START 1200 || { echo 'the test did not start'; tail -80 drive.log; exit 1; }
+# The test waits 4 s before the app starts: grant what it will ask for, so
+# no dialog covers the screen, and close any "isn't responding" dialog the
+# slow emulator left behind.
+for p in RECORD_AUDIO POST_NOTIFICATIONS CAMERA BLUETOOTH_CONNECT; do adb shell pm grant $PKG android.permission.$p; done
+closedialogs() { adb shell am broadcast -a android.intent.action.CLOSE_SYSTEM_DIALOGS >/dev/null 2>&1; }
+closedialogs
 adb shell screenrecord --bit-rate 6000000 --time-limit 180 /sdcard/fgs-demo.mp4 &
 REC=$!
 
@@ -45,6 +51,7 @@ while ! mark FGS_HOME; do
   allow
   sleep 1
 done
+closedialogs
 sleep 2
 adb shell input keyevent KEYCODE_HOME
 sleep 5
@@ -53,6 +60,8 @@ sleep 9
 adb shell cmd statusbar collapse
 sleep 4
 adb shell monkey -p $PKG -c android.intent.category.LAUNCHER 1 >/dev/null
+sleep 2
+closedialogs
 
 until_mark FGS_END 120 || echo 'no FGS_END'
 sleep 2
