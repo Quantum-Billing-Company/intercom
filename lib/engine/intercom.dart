@@ -5,6 +5,7 @@ import 'package:flutter/foundation.dart';
 import 'package:http/http.dart' as http;
 
 import '../net/discovery.dart';
+import '../net/netinfo.dart';
 import '../net/protocol.dart';
 import '../net/signal.dart';
 import '../prefs.dart';
@@ -18,8 +19,22 @@ import 'talk.dart';
 class Intercom extends ChangeNotifier {
   Intercom._() {
     directory = PeerDirectory(selfId: () => prefs.id)..myChannel = () => prefs.channel;
-    hub = SignalHub(me: () => beacon(), avatar: () => prefs.avatar, onHello: _hello);
-    discovery = Discovery(directory: directory, beacon: beacon, onAvatar: fetchAvatar);
+    hub = SignalHub(
+      me: () => beacon(),
+      avatar: () => prefs.avatar,
+      onHello: _hello,
+      onConnected: (id, url) => directory[id]?.worked(url),
+    );
+    discovery = Discovery(
+      directory: directory,
+      beacon: beacon,
+      onAvatar: fetchAvatar,
+      addresses: () => localAddresses(native: System.interfaces),
+      onNetwork: (l) {
+        addresses = [for (final a in l) a.ip];
+        notifyListeners();
+      },
+    );
     calls = Calls(
       send: sendTo,
       directory: directory,
@@ -57,6 +72,7 @@ class Intercom extends ChangeNotifier {
         os: os,
         busy: calls.active,
         ask: ask,
+        ips: [for (final a in discovery.local) a.ip],
       );
 
   Future<void> start() async {
@@ -64,11 +80,12 @@ class Intercom extends ChangeNotifier {
     started = true;
     startError = null;
     try {
+      System.onNetworkChanged = () => discovery.networkChanged();
+      await System.useLan(true);
       await System.multicastLock(true);
       await hub.start();
       _sub = hub.messages.listen(_onSignal);
       await discovery.start();
-      await refreshAddresses();
       await talk.start();
       await applyBackground();
     } catch (e) {
@@ -87,20 +104,19 @@ class Intercom extends ChangeNotifier {
     await discovery.stop();
     await hub.stop();
     await System.multicastLock(false);
+    await System.useLan(false);
     await System.background(false);
   }
 
+  /// Looks at this device's networks again (after the app comes back to
+  /// the front, or Wi-Fi changed), and asks every network who is there.
   Future<void> refreshAddresses() async {
-    final l = <String>[];
-    try {
-      for (final i in await NetworkInterface.list(type: InternetAddressType.IPv4)) {
-        for (final a in i.addresses) {
-          if (!a.isLoopback && !a.isLinkLocal) l.add(a.address);
-        }
-      }
-    } catch (_) {}
-    addresses = l;
-    notifyListeners();
+    if (discovery.running) {
+      await discovery.networkChanged();
+    } else {
+      addresses = [for (final a in await localAddresses(native: System.interfaces)) a.ip];
+      notifyListeners();
+    }
   }
 
   /// The background service follows the setting (Android).
@@ -119,7 +135,7 @@ class Intercom extends ChangeNotifier {
   Future<bool> sendTo(String peerId, Map<String, dynamic> msg) async {
     final p = directory[peerId];
     if (p == null) return false;
-    return hub.send(peerId, p.url, msg);
+    return hub.send(peerId, p.urls, msg);
   }
 
   void _hello(Beacon b, String address) {

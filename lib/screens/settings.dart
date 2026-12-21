@@ -189,6 +189,16 @@ class _SettingsScreenState extends State<SettingsScreen> {
               textAlign: appRtl ? TextAlign.right : TextAlign.left,
             ),
           ),
+          if (!kIsWeb && Platform.isWindows)
+            ListTile(
+              leading: const Icon(Icons.shield_rounded),
+              title: Text(tr('firewall')),
+              subtitle: Text(tr('firewall_hint')),
+              onTap: () async {
+                final ok = await System.allowFirewall();
+                if (context.mounted) toast(context, tr(ok ? 'firewall_done' : 'firewall_failed'));
+              },
+            ),
           Padding(
             padding: const EdgeInsets.fromLTRB(72, 0, 20, 4),
             child: Text(tr('network_hint'), style: TextStyle(color: scheme.onSurfaceVariant, fontSize: 13)),

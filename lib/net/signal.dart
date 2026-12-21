@@ -33,12 +33,18 @@ class SignalHub {
   /// A device opened a connection and said who it is.
   final void Function(Beacon b, String address)? onHello;
 
+  /// A connection this device opened to [url] worked.
+  final void Function(String peerId, String url)? onConnected;
+
   HttpServer? _server;
   final Map<String, WebSocket> _socks = {};
+
+  /// For connections this device opened: the URL each one went to.
+  final Map<WebSocket, String> _opened = {};
   final _messages = StreamController<Signal>.broadcast();
   final Map<String, Future<WebSocket?>> _connecting = {};
 
-  SignalHub({required this.me, required this.avatar, this.onHello});
+  SignalHub({required this.me, required this.avatar, this.onHello, this.onConnected});
 
   Stream<Signal> get messages => _messages.stream;
   int get port => _server?.port ?? 0;
@@ -66,6 +72,7 @@ class SignalHub {
       } catch (_) {}
     }
     _socks.clear();
+    _opened.clear();
     await _server?.close(force: true);
     _server = null;
   }
@@ -108,8 +115,9 @@ class SignalHub {
     }
   }
 
-  void _attach(String id, WebSocket ws, String address) {
+  void _attach(String id, WebSocket ws, String address, {String? url}) {
     _socks[id] = ws;
+    if (url != null) _opened[ws] = url;
     ws.listen((raw) {
       if (raw is! String || raw.length > 256 * 1024) return;
       try {
@@ -123,27 +131,51 @@ class SignalHub {
         _messages.add(Signal(id, m, address));
       } catch (_) {}
     }, onDone: () {
+      _opened.remove(ws);
       if (identical(_socks[id], ws)) _socks.remove(id);
     }, onError: (_) {
+      _opened.remove(ws);
       if (identical(_socks[id], ws)) _socks.remove(id);
     }, cancelOnError: true);
   }
 
   Map<String, dynamic> _helloMsg() => {...me().toJson(), 't': Msg.hello};
 
-  Future<WebSocket?> _socket(String peerId, String url) {
+  /// An open connection to [peerId] that still fits [urls]: one the other
+  /// device opened, or one this device opened to an address it still has.
+  /// A connection to an address the device no longer has is closed, so the
+  /// next one goes to where it is now.
+  WebSocket? _usable(String peerId, List<String> urls) {
     final open = _socks[peerId];
-    if (open != null && open.readyState == WebSocket.open) return Future.value(open);
+    if (open == null || open.readyState != WebSocket.open) return null;
+    final to = _opened[open];
+    if (to == null || urls.contains(to)) return open;
+    _socks.remove(peerId);
+    _opened.remove(open);
+    open.close();
+    return null;
+  }
+
+  Future<WebSocket?> _socket(String peerId, List<String> urls) {
+    final open = _usable(peerId, urls);
+    if (open != null) return Future.value(open);
     return _connecting[peerId] ??= () async {
       try {
-        final ws =
-            await WebSocket.connect('${url.replaceFirst('http', 'ws')}/ws?id=${Uri.encodeQueryComponent(me().id)}')
-                .timeout(const Duration(seconds: 4));
-        ws.pingInterval = const Duration(seconds: 10);
-        ws.add(jsonEncode(_helloMsg()));
-        _attach(peerId, ws, Uri.parse(url).host);
-        return ws;
-      } catch (_) {
+        // Each address in turn: a device on two networks answers on one.
+        for (final url in urls) {
+          try {
+            final ws = await WebSocket.connect(
+              '${url.replaceFirst('http', 'ws')}/ws?id=${Uri.encodeQueryComponent(me().id)}',
+            ).timeout(const Duration(seconds: 4));
+            ws.pingInterval = const Duration(seconds: 10);
+            ws.add(jsonEncode(_helloMsg()));
+            _attach(peerId, ws, Uri.parse(url).host, url: url);
+            onConnected?.call(peerId, url);
+            return ws;
+          } catch (_) {
+            continue;
+          }
+        }
         return null;
       } finally {
         _connecting.remove(peerId);
@@ -151,16 +183,18 @@ class SignalHub {
     }();
   }
 
-  /// Sends [data] to the device [peerId] at [url] (http://host:port),
-  /// connecting first if needed. False when it can't be reached.
-  Future<bool> send(String peerId, String url, Map<String, dynamic> data) async {
-    final ws = await _socket(peerId, url);
+  /// Sends [data] to the device [peerId], at the first of [urls]
+  /// (http://host:port) that answers, connecting first if needed. False when
+  /// it can't be reached at any of them.
+  Future<bool> send(String peerId, List<String> urls, Map<String, dynamic> data) async {
+    final ws = await _socket(peerId, urls);
     if (ws == null) return false;
     try {
       ws.add(jsonEncode(data));
       return true;
     } catch (_) {
       _socks.remove(peerId);
+      _opened.remove(ws);
       return false;
     }
   }

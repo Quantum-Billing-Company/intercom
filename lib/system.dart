@@ -17,12 +17,16 @@ class System {
 
   /// Called with true when a talk key goes down and false when it comes up.
   static void Function(bool down)? onTalkKey;
+
+  /// Called when Android says the networks changed (Wi-Fi joined or left).
+  static void Function()? onNetworkChanged;
   static Timer? _ring;
 
   static void init() {
     if (!_android) return;
     _ch.setMethodCallHandler((call) async {
       if (call.method == 'talkKey') onTalkKey?.call(call.arguments == true);
+      if (call.method == 'networkChanged') onNetworkChanged?.call();
       return null;
     });
   }
@@ -39,6 +43,46 @@ class System {
 
   /// Lets Wi-Fi broadcasts reach the app (Android filters them otherwise).
   static Future<void> multicastLock(bool on) => _call('multicastLock', on);
+
+  /// This phone's addresses with their real network sizes, or null off
+  /// Android (Dart's own list is used there).
+  static Future<List<Map<dynamic, dynamic>>?> interfaces() async {
+    final l = await _call<List<dynamic>>('interfaces');
+    return l?.whereType<Map<dynamic, dynamic>>().toList();
+  }
+
+  /// Keeps the app's traffic on the Wi-Fi even when it has no internet
+  /// (Android would send it over mobile data, away from the other devices).
+  static Future<void> useLan(bool on) => _call('useLan', on);
+
+  /// Windows: asks (with the Windows admin prompt) to let other devices on
+  /// the network reach this app through Windows Firewall. Returns false when
+  /// the prompt could not be shown.
+  static Future<bool> allowFirewall() async {
+    if (!_windows) return false;
+    try {
+      final exe = Platform.resolvedExecutable;
+      final dir = await Directory.systemTemp.createTemp('quantum-intercom-');
+      final cmd = File('${dir.path}\\allow.cmd');
+      await cmd.writeAsString([
+        '@echo off',
+        'netsh advfirewall firewall delete rule name="Quantum Intercom" >nul 2>&1',
+        'netsh advfirewall firewall add rule name="Quantum Intercom" dir=in action=allow program="$exe" enable=yes profile=any',
+        '',
+      ].join('\r\n'));
+      final r = await Process.run('powershell.exe', [
+        '-NoProfile',
+        '-WindowStyle',
+        'Hidden',
+        '-Command',
+        "Start-Process -FilePath '${cmd.path}' -Verb RunAs -WindowStyle Hidden -Wait",
+      ]);
+      return r.exitCode == 0;
+    } catch (e) {
+      debugPrint('firewall: $e');
+      return false;
+    }
+  }
 
   /// Starts or stops the background service with its notification.
   static Future<void> background(bool on, {String title = '', String text = ''}) =>

@@ -37,6 +37,10 @@ class Beacon {
   /// Asking everyone to answer at once (sent when the app starts).
   final bool ask;
 
+  /// Every address the device has on its local networks, so the others can
+  /// still reach it when it is on two networks or moves to another one.
+  final List<String> ips;
+
   const Beacon({
     required this.id,
     required this.name,
@@ -46,6 +50,7 @@ class Beacon {
     this.os = '',
     this.busy = false,
     this.ask = false,
+    this.ips = const [],
   });
 
   Map<String, dynamic> toJson() => {
@@ -59,6 +64,7 @@ class Beacon {
         if (os.isNotEmpty) 'os': os,
         if (busy) 'busy': true,
         if (ask) 'ask': true,
+        if (ips.isNotEmpty) 'ips': ips,
       };
 
   List<int> encode() => utf8.encode(jsonEncode(toJson()));
@@ -81,6 +87,7 @@ class Beacon {
     if (id is! String || id.isEmpty || id.length > 64) return null;
     if (port is! int || port <= 0 || port > 65535) return null;
     final ch = m['ch'];
+    final ips = m['ips'];
     return Beacon(
       id: id,
       name: (name is String ? name : '').trim().characters(60),
@@ -90,9 +97,17 @@ class Beacon {
       os: m['os'] is String ? m['os'] as String : '',
       busy: m['busy'] == true,
       ask: m['ask'] == true,
+      ips: ips is List
+          ? [
+              for (final a in ips.take(8))
+                if (a is String && _ipv4.hasMatch(a)) a
+            ]
+          : const [],
     );
   }
 }
+
+final _ipv4 = RegExp(r'^(\d{1,3}\.){3}\d{1,3}$');
 
 extension on String {
   /// At most [n] UTF-16 units, never cutting a surrogate pair in half.

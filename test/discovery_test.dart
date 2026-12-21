@@ -1,5 +1,6 @@
 import 'package:flutter_test/flutter_test.dart';
 import 'package:quantum_intercom/net/discovery.dart';
+import 'package:quantum_intercom/net/netinfo.dart';
 import 'package:quantum_intercom/net/protocol.dart';
 
 void main() {
@@ -63,6 +64,58 @@ void main() {
     d.seen(const Beacon(id: 'b', name: 'Bilal', port: 1, channel: 2, busy: true), '10.0.0.2');
     d.seen(const Beacon(id: 'z', name: 'Zaid', port: 1, channel: 2), '10.0.0.3');
     expect(d.peers.map((p) => p.name), ['Zaid', 'Adam', 'Bilal']);
+  });
+
+  test('a device that moves to another address is followed there', () {
+    final d = dir();
+    final t = DateTime(2026, 12, 21, 10);
+    d.seen(const Beacon(id: 'b', name: 'Sara', port: 47820), '192.168.1.5', now: t);
+    expect(d['b']!.url, 'http://192.168.1.5:47820');
+    d.seen(const Beacon(id: 'b', name: 'Sara', port: 47820), '192.168.43.7', now: t.add(const Duration(seconds: 2)));
+    expect(d['b']!.address, '192.168.43.7');
+    // The old address is dropped once it has gone quiet.
+    d.seen(const Beacon(id: 'b', name: 'Sara', port: 47820), '192.168.43.7', now: t.add(peerTimeout * 2));
+    expect(d['b']!.addresses.keys, ['192.168.43.7']);
+  });
+
+  test('a device on two networks keeps both, and the one that worked first', () {
+    final d = dir();
+    final t = DateTime(2026, 12, 21, 10);
+    final p = d.seen(const Beacon(id: 'b', name: 'Sara', port: 9, ips: ['192.168.1.5', '192.168.43.1']), '192.168.1.5',
+        now: t)!;
+    expect(p.candidates, ['192.168.1.5', '192.168.43.1']);
+    expect(p.urls.last, 'http://192.168.43.1:9');
+    // Its beacon arrives on the other network too: that is newest now ...
+    d.seen(const Beacon(id: 'b', name: 'Sara', port: 9, ips: ['192.168.1.5', '192.168.43.1']), '192.168.43.1',
+        now: t.add(const Duration(seconds: 1)));
+    expect(p.address, '192.168.43.1');
+    // ... but once a connection worked on one, it stays on that one.
+    p.worked('http://192.168.1.5:9');
+    d.seen(const Beacon(id: 'b', name: 'Sara', port: 9, ips: ['192.168.1.5', '192.168.43.1']), '192.168.43.1',
+        now: t.add(const Duration(seconds: 3)));
+    expect(p.address, '192.168.1.5');
+    // When it leaves that network, the other one takes over.
+    d.seen(const Beacon(id: 'b', name: 'Sara', port: 9, ips: ['192.168.43.1']), '192.168.43.1',
+        now: t.add(peerTimeout * 2));
+    expect(p.address, '192.168.43.1');
+    expect(p.addresses.keys, ['192.168.43.1']);
+  });
+
+  test('broadcasts go to every network this device is on', () {
+    final t = Discovery.targetsFor(const [
+      LocalAddress(name: 'wlan0', ip: '192.168.1.20'),
+      LocalAddress(name: 'ap0', ip: '172.20.10.1', prefix: 28, known: true),
+    ]).map((a) => a.address);
+    expect(t, ['255.255.255.255', '192.168.1.255', '172.20.10.15']);
+  });
+
+  test('addresses typed by hand are understood', () {
+    expect(Discovery.parseAddress(' 192.168.1.20 '), ('192.168.1.20', signalPort));
+    expect(Discovery.parseAddress('192.168.1.20:47822'), ('192.168.1.20', 47822));
+    expect(Discovery.parseAddress('http://10.0.0.4:47820/'), ('10.0.0.4', 47820));
+    expect(Discovery.parseAddress(''), isNull);
+    expect(Discovery.parseAddress('1.2.3.4:99999'), isNull);
+    expect(Discovery.parseAddress('a b'), isNull);
   });
 
   test('IPv6 addresses get brackets in the URL', () {

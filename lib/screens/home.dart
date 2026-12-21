@@ -63,7 +63,7 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
   }
 
   Future<void> _startUp() async {
-    await System.permissions(['mic', if (prefs.background) 'notifications']);
+    await System.permissions(['mic', 'lan', if (prefs.background) 'notifications']);
     await intercom.start();
     System.talkKeys(prefs.keysTalk);
   }
@@ -117,9 +117,19 @@ class _HomeScreenState extends State<HomeScreen> with WidgetsBindingObserver {
       ),
     );
     if (v == null || v.trim().isEmpty || !mounted) return;
-    final p = await intercom.discovery.addByAddress(v);
+    final (r, p) = await intercom.discovery.addByAddress(v);
     if (!mounted) return;
-    toast(context, p == null ? tr('not_found') : tr('added').replaceAll('{name}', p.name));
+    final a = v.trim();
+    toast(
+      context,
+      switch (r) {
+        AddResult.added => tr('added').replaceAll('{name}', p?.name ?? a),
+        AddResult.refused => tr('add_refused').replaceAll('{a}', a),
+        AddResult.notApp => tr('add_not_app').replaceAll('{a}', a),
+        AddResult.badAddress => tr('add_bad').replaceAll('{a}', a),
+        AddResult.noAnswer => tr('add_no_answer').replaceAll('{a}', a),
+      },
+    );
   }
 
   @override
@@ -203,7 +213,7 @@ class _Header extends StatelessWidget {
                       const SizedBox(width: 6),
                       Flexible(
                         child: Text(
-                          a.isEmpty ? tr('no_wifi') : tr('my_address').replaceAll('{a}', a.first),
+                          a.isEmpty ? tr('no_wifi') : tr('my_address').replaceAll('{a}', a.join(' · ')),
                           maxLines: 1,
                           overflow: TextOverflow.ellipsis,
                           style: t.bodyMedium?.copyWith(color: Colors.white.withValues(alpha: 0.85)),

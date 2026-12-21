@@ -6,6 +6,10 @@ import android.content.Intent
 import android.content.pm.PackageManager
 import android.media.AudioManager
 import android.media.ToneGenerator
+import android.net.ConnectivityManager
+import android.net.Network
+import android.net.NetworkCapabilities
+import android.net.NetworkRequest
 import android.net.wifi.WifiManager
 import android.os.Build
 import android.os.PowerManager
@@ -14,6 +18,8 @@ import android.view.KeyEvent
 import io.flutter.embedding.android.FlutterActivity
 import io.flutter.embedding.engine.FlutterEngine
 import io.flutter.plugin.common.MethodChannel
+import java.net.Inet4Address
+import java.net.NetworkInterface
 
 /**
  * The app's screen, plus what the Dart side asks of Android over the
@@ -26,6 +32,8 @@ class MainActivity : FlutterActivity() {
     private var talkKeys = false
     private var keyDown = false
     private var pendingPermissions: MethodChannel.Result? = null
+    private var lanCallback: ConnectivityManager.NetworkCallback? = null
+    private val lanNetworks = LinkedHashSet<Network>()
 
     override fun configureFlutterEngine(flutterEngine: FlutterEngine) {
         super.configureFlutterEngine(flutterEngine)
@@ -36,6 +44,11 @@ class MainActivity : FlutterActivity() {
                 when (call.method) {
                     "multicastLock" -> {
                         setMulticast(call.arguments == true)
+                        result.success(null)
+                    }
+                    "interfaces" -> result.success(interfaces())
+                    "useLan" -> {
+                        useLan(call.arguments == true)
                         result.success(null)
                     }
                     "startService" -> {
@@ -83,6 +96,7 @@ class MainActivity : FlutterActivity() {
                                 "mic" -> Manifest.permission.RECORD_AUDIO
                                 "camera" -> Manifest.permission.CAMERA
                                 "notifications" -> if (Build.VERSION.SDK_INT >= 33) Manifest.permission.POST_NOTIFICATIONS else null
+                                "lan" -> if (Build.VERSION.SDK_INT >= 37) "android.permission.ACCESS_LOCAL_NETWORK" else null
                                 else -> null
                             }
                         } ?: emptyList()
@@ -112,6 +126,82 @@ class MainActivity : FlutterActivity() {
             pendingPermissions?.success(grantResults.isNotEmpty() && grantResults.all { it == PackageManager.PERMISSION_GRANTED })
             pendingPermissions = null
         }
+    }
+
+    /**
+     * Each IPv4 address with its real prefix length and broadcast address
+     * (Dart's NetworkInterface does not give them), on every network the
+     * phone is on: Wi-Fi, its own hotspot, Ethernet.
+     */
+    private fun interfaces(): List<Map<String, Any>> {
+        val out = ArrayList<Map<String, Any>>()
+        try {
+            for (ni in NetworkInterface.getNetworkInterfaces() ?: return out) {
+                if (!ni.isUp || ni.isLoopback) continue
+                for (ia in ni.interfaceAddresses) {
+                    val a = ia.address as? Inet4Address ?: continue
+                    if (a.isLinkLocalAddress) continue
+                    val ip = a.hostAddress ?: continue
+                    out.add(mapOf(
+                        "name" to ni.name,
+                        "ip" to ip,
+                        "prefix" to ia.networkPrefixLength.toInt(),
+                        "broadcast" to (ia.broadcast?.hostAddress ?: ""),
+                    ))
+                }
+            }
+        } catch (_: Exception) {
+        }
+        return out
+    }
+
+    /**
+     * Sends the app's traffic over the Wi-Fi (or Ethernet) network even when
+     * it has no internet. Otherwise Android sends it over mobile data, where
+     * the other devices on the Wi-Fi can't be reached. Dart is told whenever
+     * the networks change, so it looks for devices again.
+     */
+    private fun useLan(on: Boolean) {
+        val cm = getSystemService(Context.CONNECTIVITY_SERVICE) as ConnectivityManager
+        lanCallback?.let {
+            try {
+                cm.unregisterNetworkCallback(it)
+            } catch (_: Exception) {
+            }
+        }
+        lanCallback = null
+        lanNetworks.clear()
+        cm.bindProcessToNetwork(null)
+        if (!on) return
+        val request = NetworkRequest.Builder()
+            .addTransportType(NetworkCapabilities.TRANSPORT_WIFI)
+            .addTransportType(NetworkCapabilities.TRANSPORT_ETHERNET)
+            .removeCapability(NetworkCapabilities.NET_CAPABILITY_INTERNET)
+            .build()
+        val cb = object : ConnectivityManager.NetworkCallback() {
+            override fun onAvailable(network: Network) {
+                lanNetworks.add(network)
+                cm.bindProcessToNetwork(network)
+                changed()
+            }
+
+            override fun onLost(network: Network) {
+                lanNetworks.remove(network)
+                cm.bindProcessToNetwork(lanNetworks.lastOrNull())
+                changed()
+            }
+
+            override fun onLinkPropertiesChanged(network: Network, lp: android.net.LinkProperties) = changed()
+        }
+        try {
+            cm.registerNetworkCallback(request, cb)
+            lanCallback = cb
+        } catch (_: Exception) {
+        }
+    }
+
+    private fun changed() {
+        runOnUiThread { channel?.invokeMethod("networkChanged", null) }
     }
 
     /** Android drops Wi-Fi broadcasts to save battery unless an app holds this lock. */
@@ -170,6 +260,7 @@ class MainActivity : FlutterActivity() {
     }
 
     override fun onDestroy() {
+        useLan(false)
         setMulticast(false)
         tones?.release()
         tones = null

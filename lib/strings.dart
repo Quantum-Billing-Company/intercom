@@ -73,7 +73,29 @@ class S {
     'address': ['Address', 'العنوان'],
     'add': ['Add', 'إضافة'],
     'added': ['{name} added', 'تمت إضافة {name}'],
-    'not_found': ['Nothing answered at that address', 'لم يُجب أي جهاز على هذا العنوان'],
+    'add_no_answer': [
+      'Nothing answered at {a}. Check that both devices are on the same Wi-Fi or hotspot, and that a PC lets Quantum Intercom through Windows Firewall.',
+      'لم يُجب أي جهاز على {a}. تأكد أن الجهازين على نفس الواي فاي أو نقطة الاتصال، وأن جدار حماية ويندوز يسمح لكوانتم إنتركم على الحاسوب.'
+    ],
+    'add_refused': [
+      '{a} is there, but Quantum Intercom isn\'t open on it. Open the app there and try again.',
+      'الجهاز {a} موجود، لكن كوانتم إنتركم غير مفتوح عليه. افتح التطبيق هناك وحاول مرة أخرى.'
+    ],
+    'add_not_app': ['{a} answered, but it isn\'t Quantum Intercom', 'أجاب {a}، لكنه ليس كوانتم إنتركم'],
+    'add_bad': ['{a} isn\'t an address. Type it like 192.168.1.20', '{a} ليس عنواناً. اكتبه هكذا 192.168.1.20'],
+    'firewall': ['Allow through Windows Firewall', 'السماح عبر جدار حماية ويندوز'],
+    'firewall_hint': [
+      'Lets phones and PCs on your network reach this PC. Windows asks you to allow it.',
+      'يتيح للجوالات والحواسيب على شبكتك الوصول إلى هذا الحاسوب. سيطلب ويندوز إذنك.'
+    ],
+    'firewall_done': [
+      'Quantum Intercom is allowed through Windows Firewall',
+      'تم السماح لكوانتم إنتركم عبر جدار حماية ويندوز'
+    ],
+    'firewall_failed': [
+      'Windows did not allow it. Choose Yes in the Windows prompt.',
+      'لم يسمح ويندوز بذلك. اختر نعم في نافذة ويندوز.'
+    ],
     'cancel': ['Cancel', 'إلغاء'],
     'save': ['Save', 'حفظ'],
     'close': ['Close', 'إغلاق'],
