@@ -91,7 +91,8 @@ class _CallScreenState extends State<CallScreen> {
             if (remoteVideo)
               calls.demoRemote != null
                   ? Image.asset(calls.demoRemote!, fit: BoxFit.cover)
-                  : RTCVideoView(calls.remoteView!, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover)
+                  : RTCVideoView(calls.remoteView!,
+                      objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover, filterQuality: FilterQuality.medium)
             else if (video && showLocal && calls.state != CallState.connected)
               // While ringing, your own camera fills the screen, as on a phone call.
               _localView(fill: true)
@@ -160,7 +161,9 @@ class _CallScreenState extends State<CallScreen> {
   Widget _localView({bool fill = false}) {
     if (calls.demoLocal != null) return Image.asset(calls.demoLocal!, fit: BoxFit.cover);
     return RTCVideoView(calls.localView!,
-        mirror: calls.frontCamera, objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover);
+        mirror: calls.frontCamera,
+        objectFit: RTCVideoViewObjectFit.RTCVideoViewObjectFitCover,
+        filterQuality: FilterQuality.medium);
   }
 
   Widget _controls() {

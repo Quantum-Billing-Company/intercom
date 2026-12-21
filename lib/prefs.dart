@@ -126,8 +126,8 @@ class Prefs extends ChangeNotifier {
   /// A short beep when someone starts and stops talking.
   bool get beeps => _get('beeps', true);
 
-  /// 'sd' (640x480), 'hd' (1280x720).
-  String get video => _get('video', 'sd');
+  /// 'sd' (640x480), 'hd' (1280x720) or 'fhd' (1920x1080).
+  String get video => _get('video', 'hd');
 
   /// A Windows version the user chose to skip at the start-up check.
   String get skipUpdate => _get('skip_update', '');

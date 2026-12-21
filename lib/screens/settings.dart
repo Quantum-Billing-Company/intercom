@@ -6,6 +6,7 @@ import 'package:package_info_plus/package_info_plus.dart';
 import 'package:url_launcher/url_launcher.dart';
 
 import '../engine/intercom.dart';
+import '../engine/rtc.dart';
 import '../photo.dart';
 import '../prefs.dart';
 import '../strings.dart';
@@ -148,13 +149,17 @@ class _SettingsScreenState extends State<SettingsScreen> {
           ListTile(
             leading: const Icon(Icons.hd_rounded),
             title: Text(tr('video_quality')),
-            subtitle: Text(tr(prefs.video == 'hd' ? 'video_hd' : 'video_sd')),
-            trailing: SegmentedButton<String>(
-              segments: const [
-                ButtonSegment(value: 'sd', label: Text('SD')),
-                ButtonSegment(value: 'hd', label: Text('HD'))
+            subtitle: Text(tr('video_${VideoQuality.of(prefs.video).key}')),
+          ),
+          Padding(
+            padding: const EdgeInsets.fromLTRB(72, 0, 20, 8),
+            child: SegmentedButton<String>(
+              segments: [
+                ButtonSegment(value: 'sd', label: Text(tr('video_sd_short'))),
+                ButtonSegment(value: 'hd', label: Text(tr('video_hd_short'))),
+                ButtonSegment(value: 'fhd', label: Text(tr('video_fhd_short'))),
               ],
-              selected: {prefs.video},
+              selected: {VideoQuality.of(prefs.video).key},
               showSelectedIcon: false,
               onSelectionChanged: (s) => prefs.set('video', s.first),
             ),

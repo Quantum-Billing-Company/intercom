@@ -170,8 +170,18 @@ class S {
       'مثل الإنتركم على الحائط. مكالمات الفيديو تسألك دائماً.'
     ],
     'video_quality': ['Video quality', 'جودة الفيديو'],
-    'video_sd': ['Standard (640 × 480), smooth on any Wi-Fi', 'عادية (640 × 480)، سلسة على أي شبكة'],
-    'video_hd': ['HD (1280 × 720), for strong Wi-Fi', 'عالية (1280 × 720)، لشبكة قوية'],
+    'video_sd': ['Standard (640 × 480), for a weak or busy Wi-Fi', 'عادية (640 × 480)، لشبكة ضعيفة أو مزدحمة'],
+    'video_hd': [
+      'HD (1280 × 720, 30 frames a second), sharp on any home or office Wi-Fi',
+      'عالية (1280 × 720، 30 إطاراً في الثانية)، واضحة على أي شبكة منزل أو مكتب'
+    ],
+    'video_fhd': [
+      'Full HD (1920 × 1080, 30 frames a second), for a strong Wi-Fi and newer phones',
+      'فائقة (1920 × 1080، 30 إطاراً في الثانية)، لشبكة قوية وجوالات حديثة'
+    ],
+    'video_sd_short': ['SD', 'عادية'],
+    'video_hd_short': ['HD', 'HD'],
+    'video_fhd_short': ['Full HD', 'Full HD'],
     'background': ['Running in the background', 'العمل في الخلفية'],
     'bg_switch': ['Keep running in the background', 'الاستمرار في العمل في الخلفية'],
     'bg_hint': [
